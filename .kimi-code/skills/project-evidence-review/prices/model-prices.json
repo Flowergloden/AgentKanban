@@ -1,0 +1,4793 @@
+{
+  "source": "https://models.dev/api.json",
+  "fetched_at": "2026-12-01",
+  "unit": "USD per 1M tokens",
+  "note": "标价为 models.dev 收录的刊例价，可能滞后于官方调价；分档价格见各模型 cost.tiers。",
+  "providers": {
+    "openai": {
+      "name": "OpenAI",
+      "models": {
+        "gpt-5-mini": {
+          "name": "GPT-5 Mini",
+          "release_date": "2025-08-07",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.25,
+            "output": 2,
+            "cache_read": 0.025
+          }
+        },
+        "gpt-6.2-sol-healthcare": {
+          "name": "GPT-6.2 Sol Healthcare",
+          "release_date": "2026-11-24",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.1,
+            "cache_write": 2.5,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 15,
+                "cache_read": 0.2,
+                "cache_write": 5,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 15,
+              "cache_read": 0.2,
+              "cache_write": 5
+            }
+          }
+        },
+        "text-embedding-3-large": {
+          "name": "text-embedding-3-large",
+          "release_date": "2024-01-25",
+          "cost": {
+            "input": 0.13,
+            "output": 0
+          }
+        },
+        "gpt-5.2": {
+          "name": "GPT-5.2",
+          "release_date": "2025-12-11",
+          "cost": {
+            "input": 1.75,
+            "output": 14,
+            "cache_read": 0.175
+          }
+        },
+        "gpt-4.1": {
+          "name": "GPT-4.1",
+          "release_date": "2025-04-14",
+          "status": "deprecated",
+          "cost": {
+            "input": 2,
+            "output": 8,
+            "cache_read": 0.5
+          }
+        },
+        "gpt-5-pro": {
+          "name": "GPT-5 Pro",
+          "release_date": "2025-10-06",
+          "status": "deprecated",
+          "cost": {
+            "input": 15,
+            "output": 120
+          }
+        },
+        "gpt-5": {
+          "name": "GPT-5",
+          "release_date": "2025-08-07",
+          "status": "deprecated",
+          "cost": {
+            "input": 1.25,
+            "output": 10,
+            "cache_read": 0.125
+          }
+        },
+        "gpt-6.2-astra-healthcare": {
+          "name": "GPT-6.2 Astra Healthcare",
+          "release_date": "2026-11-24",
+          "cost": {
+            "input": 8,
+            "output": 40,
+            "cache_read": 0.4,
+            "cache_write": 10,
+            "tiers": [
+              {
+                "input": 16,
+                "output": 60,
+                "cache_read": 0.8,
+                "cache_write": 20,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 16,
+              "output": 60,
+              "cache_read": 0.8,
+              "cache_write": 20
+            }
+          }
+        },
+        "gpt-5.2-pro": {
+          "name": "GPT-5.2 Pro",
+          "release_date": "2025-12-11",
+          "cost": {
+            "input": 21,
+            "output": 168
+          }
+        },
+        "o3": {
+          "name": "o3",
+          "release_date": "2025-04-16",
+          "status": "deprecated",
+          "cost": {
+            "input": 2,
+            "output": 8,
+            "cache_read": 0.5
+          }
+        },
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "release_date": "2026-11-17",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.1,
+            "cache_write": 2.5,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 15,
+                "cache_read": 0.2,
+                "cache_write": 5,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 15,
+              "cache_read": 0.2,
+              "cache_write": 5
+            }
+          }
+        },
+        "gpt-5-nano": {
+          "name": "GPT-5 Nano",
+          "release_date": "2025-08-07",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.05,
+            "output": 0.4,
+            "cache_read": 0.005
+          }
+        },
+        "o3-pro": {
+          "name": "o3-pro",
+          "release_date": "2025-06-10",
+          "status": "deprecated",
+          "cost": {
+            "input": 20,
+            "output": 80
+          }
+        },
+        "gpt-image-1.5": {
+          "name": "gpt-image-1.5",
+          "release_date": "2025-11-25",
+          "status": "deprecated",
+          "cost": {
+            "input": 5,
+            "output": 10,
+            "cache_read": 1.25
+          }
+        },
+        "gpt-6-luna": {
+          "name": "GPT-6 Luna",
+          "release_date": "2026-09-22",
+          "cost": {
+            "input": 0.1,
+            "output": 0.5,
+            "cache_read": 0.01,
+            "cache_write": 0.125,
+            "tiers": [
+              {
+                "input": 0.2,
+                "output": 0.75,
+                "cache_read": 0.02,
+                "cache_write": 0.25,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 0.2,
+              "output": 0.75,
+              "cache_read": 0.02,
+              "cache_write": 0.25
+            }
+          }
+        },
+        "chatgpt-image-latest": {
+          "name": "chatgpt-image-latest",
+          "release_date": "2025-12-16",
+          "status": "deprecated",
+          "cost": {
+            "input": 5,
+            "output": 10,
+            "cache_read": 1.25
+          }
+        },
+        "gpt-6.1-terra": {
+          "name": "GPT-6.1 Terra",
+          "release_date": "2026-10-26",
+          "cost": {
+            "input": 1,
+            "output": 5,
+            "cache_read": 0.05,
+            "cache_write": 1.25,
+            "tiers": [
+              {
+                "input": 2,
+                "output": 7.5,
+                "cache_read": 0.1,
+                "cache_write": 2.5,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 2,
+              "output": 7.5,
+              "cache_read": 0.1,
+              "cache_write": 2.5
+            }
+          }
+        },
+        "text-embedding-3-small": {
+          "name": "text-embedding-3-small",
+          "release_date": "2024-01-25",
+          "cost": {
+            "input": 0.02,
+            "output": 0
+          }
+        },
+        "gpt-4o-2024-11-20": {
+          "name": "GPT-4o (2024-11-20)",
+          "release_date": "2024-11-20",
+          "status": "deprecated",
+          "cost": {
+            "input": 2.5,
+            "output": 10,
+            "cache_read": 1.25
+          }
+        },
+        "gpt-6-astra-healthcare": {
+          "name": "GPT-6 Astra Healthcare",
+          "release_date": "2026-11-24",
+          "cost": {
+            "input": 10,
+            "output": 50,
+            "cache_read": 1,
+            "tiers": [
+              {
+                "input": 20,
+                "output": 75,
+                "cache_read": 2,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 20,
+              "output": 75,
+              "cache_read": 2
+            }
+          }
+        },
+        "gpt-5.6": {
+          "name": "GPT-5.6",
+          "release_date": "2026-07-09",
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache_read": 0.4,
+            "cache_write": 5,
+            "tiers": [
+              {
+                "input": 8,
+                "output": 30,
+                "cache_read": 0.8,
+                "cache_write": 10,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 8,
+              "output": 30,
+              "cache_read": 0.8,
+              "cache_write": 10
+            }
+          }
+        },
+        "gpt-6-astra": {
+          "name": "GPT-6 Astra",
+          "release_date": "2026-09-04",
+          "cost": {
+            "input": 10,
+            "output": 50,
+            "cache_read": 1,
+            "cache_write": 12.5,
+            "tiers": [
+              {
+                "input": 20,
+                "output": 75,
+                "cache_read": 2,
+                "cache_write": 25,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 20,
+              "output": 75,
+              "cache_read": 2,
+              "cache_write": 25
+            }
+          }
+        },
+        "gpt-daybreak-blue-latest": {
+          "name": "Daybreak Blue",
+          "release_date": "2026-08-07",
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache_read": 0.4,
+            "cache_write": 5,
+            "tiers": [
+              {
+                "input": 8,
+                "output": 30,
+                "cache_read": 0.8,
+                "cache_write": 10,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 8,
+              "output": 30,
+              "cache_read": 0.8,
+              "cache_write": 10
+            }
+          }
+        },
+        "gpt-5.6-luna": {
+          "name": "GPT-5.6 Luna",
+          "release_date": "2026-07-09",
+          "cost": {
+            "input": 0.2,
+            "output": 1.2,
+            "cache_read": 0.02,
+            "cache_write": 0.25,
+            "tiers": [
+              {
+                "input": 0.4,
+                "output": 1.8,
+                "cache_read": 0.04,
+                "cache_write": 0.5,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 0.4,
+              "output": 1.8,
+              "cache_read": 0.04,
+              "cache_write": 0.5
+            }
+          }
+        },
+        "gpt-5.4-nano": {
+          "name": "GPT-5.4 nano",
+          "release_date": "2026-03-17",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.2,
+            "output": 1.25,
+            "cache_read": 0.02
+          }
+        },
+        "gpt-6-sol": {
+          "name": "GPT-6 Sol",
+          "release_date": "2026-09-22",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.2,
+            "cache_write": 2.5,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 15,
+                "cache_read": 0.4,
+                "cache_write": 5,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 15,
+              "cache_read": 0.4,
+              "cache_write": 5
+            }
+          }
+        },
+        "gpt-4o-mini": {
+          "name": "GPT-4o mini",
+          "release_date": "2024-07-18",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "cache_read": 0.075
+          }
+        },
+        "gpt-5.5": {
+          "name": "GPT-5.5",
+          "release_date": "2026-04-23",
+          "cost": {
+            "input": 5,
+            "output": 30,
+            "cache_read": 0.5,
+            "tiers": [
+              {
+                "input": 10,
+                "output": 45,
+                "cache_read": 1,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 10,
+              "output": 45,
+              "cache_read": 1
+            }
+          }
+        },
+        "gpt-daybreak-red-latest": {
+          "name": "Daybreak Red",
+          "release_date": "2026-08-07",
+          "cost": {
+            "input": 12.5,
+            "output": 75,
+            "cache_read": 1.25,
+            "cache_write": 15.625
+          }
+        },
+        "gpt-6.1-sol": {
+          "name": "GPT-6.1 Sol",
+          "release_date": "2026-09-29",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.1,
+            "cache_write": 2.5,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 15,
+                "cache_read": 0.2,
+                "cache_write": 5,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 15,
+              "cache_read": 0.2,
+              "cache_write": 5
+            }
+          }
+        },
+        "gpt-5.4": {
+          "name": "GPT-5.4",
+          "release_date": "2026-03-05",
+          "cost": {
+            "input": 2.5,
+            "output": 15,
+            "cache_read": 0.25,
+            "tiers": [
+              {
+                "input": 5,
+                "output": 22.5,
+                "cache_read": 0.5,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 5,
+              "output": 22.5,
+              "cache_read": 0.5
+            }
+          }
+        },
+        "gpt-6.1-sol-healthcare": {
+          "name": "GPT-6.1 Sol Healthcare",
+          "release_date": "2026-11-24",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.1,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 15,
+                "cache_read": 0.2,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 15,
+              "cache_read": 0.2
+            }
+          }
+        },
+        "gpt-5.4-mini": {
+          "name": "GPT-5.4 mini",
+          "release_date": "2026-03-17",
+          "cost": {
+            "input": 0.75,
+            "output": 4.5,
+            "cache_read": 0.075
+          }
+        },
+        "gpt-4.1-mini": {
+          "name": "GPT-4.1 mini",
+          "release_date": "2025-04-14",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.4,
+            "output": 1.6,
+            "cache_read": 0.1
+          }
+        },
+        "gpt-4o-2024-08-06": {
+          "name": "GPT-4o (2024-08-06)",
+          "release_date": "2024-08-06",
+          "status": "deprecated",
+          "cost": {
+            "input": 2.5,
+            "output": 10,
+            "cache_read": 1.25
+          }
+        },
+        "gpt-5.1": {
+          "name": "GPT-5.1",
+          "release_date": "2025-11-13",
+          "status": "deprecated",
+          "cost": {
+            "input": 1.25,
+            "output": 10,
+            "cache_read": 0.125
+          }
+        },
+        "gpt-5.5-pro": {
+          "name": "GPT-5.5 Pro",
+          "release_date": "2026-04-23",
+          "cost": {
+            "input": 30,
+            "output": 180,
+            "tiers": [
+              {
+                "input": 60,
+                "output": 270,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 60,
+              "output": 270
+            }
+          }
+        },
+        "gpt-5.6-sol": {
+          "name": "GPT-5.6 Sol",
+          "release_date": "2026-07-09",
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache_read": 0.4,
+            "cache_write": 5,
+            "tiers": [
+              {
+                "input": 8,
+                "output": 30,
+                "cache_read": 0.8,
+                "cache_write": 10,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 8,
+              "output": 30,
+              "cache_read": 0.8,
+              "cache_write": 10
+            }
+          }
+        },
+        "gpt-5.3-codex": {
+          "name": "GPT-5.3 Codex",
+          "release_date": "2026-02-05",
+          "status": "deprecated",
+          "cost": {
+            "input": 1.75,
+            "output": 14,
+            "cache_read": 0.175
+          }
+        },
+        "gpt-5.6-terra": {
+          "name": "GPT-5.6 Terra",
+          "release_date": "2026-07-09",
+          "cost": {
+            "input": 2,
+            "output": 12,
+            "cache_read": 0.2,
+            "cache_write": 2.5,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 18,
+                "cache_read": 0.4,
+                "cache_write": 5,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 18,
+              "cache_read": 0.4,
+              "cache_write": 5
+            }
+          }
+        },
+        "gpt-6.2-astra": {
+          "name": "GPT-6.2 Astra",
+          "release_date": "2026-11-17",
+          "cost": {
+            "input": 8,
+            "output": 40,
+            "cache_read": 0.4,
+            "cache_write": 10,
+            "tiers": [
+              {
+                "input": 16,
+                "output": 60,
+                "cache_read": 0.8,
+                "cache_write": 20,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 16,
+              "output": 60,
+              "cache_read": 0.8,
+              "cache_write": 20
+            }
+          }
+        },
+        "gpt-5.4-pro": {
+          "name": "GPT-5.4 Pro",
+          "release_date": "2026-03-05",
+          "cost": {
+            "input": 30,
+            "output": 180,
+            "tiers": [
+              {
+                "input": 60,
+                "output": 270,
+                "tier": {
+                  "type": "context",
+                  "size": 272000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 60,
+              "output": 270
+            }
+          }
+        },
+        "gpt-4o": {
+          "name": "GPT-4o",
+          "release_date": "2024-05-13",
+          "status": "deprecated",
+          "cost": {
+            "input": 2.5,
+            "output": 10,
+            "cache_read": 1.25
+          }
+        },
+        "text-embedding-ada-002": {
+          "name": "text-embedding-ada-002",
+          "release_date": "2022-12-15",
+          "cost": {
+            "input": 0.1,
+            "output": 0
+          }
+        }
+      }
+    },
+    "anthropic": {
+      "name": "Anthropic",
+      "models": {
+        "claude-sonnet-5": {
+          "name": "Claude Sonnet 5",
+          "release_date": "2026-06-29",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.2,
+            "cache_write": 2.5
+          }
+        },
+        "claude-haiku-4-5-20251001": {
+          "name": "Claude Haiku 4.5",
+          "release_date": "2025-10-15",
+          "cost": {
+            "input": 1,
+            "output": 5,
+            "cache_read": 0.1,
+            "cache_write": 1.25
+          }
+        },
+        "claude-opus-4-8": {
+          "name": "Claude Opus 4.8",
+          "release_date": "2026-05-28",
+          "cost": {
+            "input": 5,
+            "output": 25,
+            "cache_read": 0.5,
+            "cache_write": 6.25
+          }
+        },
+        "claude-haiku-5-5": {
+          "name": "Claude Haiku 5.5",
+          "release_date": "2026-10-07",
+          "cost": {
+            "input": 0.1,
+            "output": 0.5,
+            "cache_read": 0.01,
+            "cache_write": 0.125,
+            "tiers": [
+              {
+                "input": 0.5,
+                "output": 2.5,
+                "cache_read": 0.05,
+                "cache_write": 0.625,
+                "tier": {
+                  "type": "context",
+                  "size": 100000
+                }
+              }
+            ]
+          }
+        },
+        "claude-fable-5-1": {
+          "name": "Claude Fable 5.1",
+          "release_date": "2026-09-01",
+          "cost": {
+            "input": 10,
+            "output": 50,
+            "cache_read": 0.25,
+            "cache_write": 12.5
+          }
+        },
+        "claude-haiku-4-5": {
+          "name": "Claude Haiku 4.5 (latest)",
+          "release_date": "2025-10-15",
+          "cost": {
+            "input": 1,
+            "output": 5,
+            "cache_read": 0.1,
+            "cache_write": 1.25
+          }
+        },
+        "claude-opus-4-6": {
+          "name": "Claude Opus 4.6",
+          "release_date": "2026-02-04",
+          "cost": {
+            "input": 5,
+            "output": 25,
+            "cache_read": 0.5,
+            "cache_write": 6.25
+          }
+        },
+        "claude-sonnet-5-5": {
+          "name": "Claude Sonnet 5.5",
+          "release_date": "2026-09-28",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.1,
+            "cache_write": 2.5
+          }
+        },
+        "claude-opus-5": {
+          "name": "Claude Opus 5",
+          "release_date": "2026-07-24",
+          "cost": {
+            "input": 5,
+            "output": 25,
+            "cache_read": 0.5,
+            "cache_write": 6.25
+          }
+        },
+        "claude-fable-5-2": {
+          "name": "Claude Fable 5.2",
+          "release_date": "2026-11-09",
+          "cost": {
+            "input": 8,
+            "output": 40,
+            "cache_read": 0.2,
+            "cache_write": 10
+          }
+        },
+        "claude-sonnet-4-6": {
+          "name": "Claude Sonnet 4.6",
+          "release_date": "2026-02-17",
+          "cost": {
+            "input": 3,
+            "output": 15,
+            "cache_read": 0.3,
+            "cache_write": 3.75
+          }
+        },
+        "claude-opus-5-5": {
+          "name": "Claude Opus 5.5",
+          "release_date": "2026-09-22",
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache_read": 0.2,
+            "cache_write": 5
+          }
+        },
+        "claude-opus-4-5": {
+          "name": "Claude Opus 4.5 (latest)",
+          "release_date": "2025-11-24",
+          "status": "deprecated",
+          "cost": {
+            "input": 5,
+            "output": 25,
+            "cache_read": 0.5,
+            "cache_write": 6.25
+          }
+        },
+        "claude-opus-4-7": {
+          "name": "Claude Opus 4.7",
+          "release_date": "2026-04-14",
+          "cost": {
+            "input": 5,
+            "output": 25,
+            "cache_read": 0.5,
+            "cache_write": 6.25
+          }
+        },
+        "claude-fable-5": {
+          "name": "Claude Fable 5",
+          "release_date": "2026-06-07",
+          "cost": {
+            "input": 10,
+            "output": 50,
+            "cache_read": 1,
+            "cache_write": 12.5
+          }
+        },
+        "claude-opus-4-5-20251101": {
+          "name": "Claude Opus 4.5",
+          "release_date": "2025-11-24",
+          "status": "deprecated",
+          "cost": {
+            "input": 5,
+            "output": 25,
+            "cache_read": 0.5,
+            "cache_write": 6.25
+          }
+        }
+      }
+    },
+    "google": {
+      "name": "Google",
+      "models": {
+        "gemma-4-26b-a4b-it": {
+          "name": "Gemma 4 26B A4B IT",
+          "release_date": "2026-04-02",
+          "cost": {
+            "input": 0,
+            "output": 0
+          }
+        },
+        "gemini-flash-lite-latest": {
+          "name": "Gemini Flash-Lite Latest",
+          "release_date": "2026-07-21",
+          "cost": {
+            "input": 0.3,
+            "output": 2.5,
+            "cache_read": 0.03,
+            "input_audio": 0.3
+          }
+        },
+        "deep-research-max-preview-04-2026": {
+          "name": "Deep Research Max Preview (Apr-21-2026)",
+          "release_date": "2026-04-21",
+          "cost": {
+            "input": 2,
+            "output": 12,
+            "cache_read": 0.2,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 18,
+                "cache_read": 0.4,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 18,
+              "cache_read": 0.4
+            }
+          }
+        },
+        "gemini-3.1-flash-tts-preview": {
+          "name": "Gemini 3.1 Flash TTS Preview",
+          "release_date": "2026-04-15",
+          "status": "deprecated",
+          "cost": {
+            "input": 1,
+            "output": 20
+          }
+        },
+        "gemini-3.5-live-translate-preview": {
+          "name": "Gemini 3.5 Live Translate Preview",
+          "release_date": "2026-06-09",
+          "cost": {
+            "input": 3.5,
+            "output": 21,
+            "input_audio": 3.5,
+            "output_audio": 21
+          }
+        },
+        "gemini-2.5-flash-lite": {
+          "name": "Gemini 2.5 Flash-Lite",
+          "release_date": "2025-07-22",
+          "cost": {
+            "input": 0.1,
+            "output": 0.4,
+            "cache_read": 0.01,
+            "input_audio": 0.3
+          }
+        },
+        "gemini-2.5-pro": {
+          "name": "Gemini 2.5 Pro",
+          "release_date": "2025-06-17",
+          "status": "deprecated",
+          "cost": {
+            "input": 1.25,
+            "output": 10,
+            "cache_read": 0.125,
+            "tiers": [
+              {
+                "input": 2.5,
+                "output": 15,
+                "cache_read": 0.25,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 2.5,
+              "output": 15,
+              "cache_read": 0.25
+            }
+          }
+        },
+        "gemini-2.5-pro-preview-tts": {
+          "name": "Gemini 2.5 Pro Preview TTS",
+          "release_date": "2025-05-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 1,
+            "output": 20
+          }
+        },
+        "gemini-3.1-flash-lite": {
+          "name": "Gemini 3.1 Flash Lite",
+          "release_date": "2026-05-07",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.25,
+            "output": 1.5,
+            "cache_read": 0.025,
+            "input_audio": 0.5
+          }
+        },
+        "gemini-3.5-flash-lite": {
+          "name": "Gemini 3.5 Flash Lite",
+          "release_date": "2026-07-21",
+          "cost": {
+            "input": 0.3,
+            "output": 2.5,
+            "cache_read": 0.03,
+            "input_audio": 0.3
+          }
+        },
+        "gemma-4-31b-it": {
+          "name": "Gemma 4 31B IT",
+          "release_date": "2026-04-02",
+          "cost": {
+            "input": 0,
+            "output": 0
+          }
+        },
+        "deep-research-preview-04-2026": {
+          "name": "Deep Research Preview (Apr-21-2026)",
+          "release_date": "2026-04-21",
+          "cost": {
+            "input": 2,
+            "output": 12,
+            "cache_read": 0.2,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 18,
+                "cache_read": 0.4,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 18,
+              "cache_read": 0.4
+            }
+          }
+        },
+        "gemini-3-flash-preview": {
+          "name": "Gemini 3 Flash Preview",
+          "release_date": "2025-12-17",
+          "cost": {
+            "input": 0.5,
+            "output": 3,
+            "cache_read": 0.05,
+            "input_audio": 1
+          }
+        },
+        "gemini-3.1-flash-live-preview": {
+          "name": "Gemini 3.1 Flash Live Preview",
+          "release_date": "2026-03-26",
+          "cost": {
+            "input": 0.75,
+            "output": 4.5,
+            "input_audio": 3,
+            "output_audio": 12
+          }
+        },
+        "gemini-4-neon": {
+          "name": "Gemini 4 Neon",
+          "release_date": "2026-11-18",
+          "cost": {
+            "input": 3,
+            "output": 15,
+            "cache_read": 0.15,
+            "input_audio": 3
+          }
+        },
+        "gemini-2.5-flash": {
+          "name": "Gemini 2.5 Flash",
+          "release_date": "2025-06-17",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3,
+            "output": 2.5,
+            "cache_read": 0.03,
+            "input_audio": 1
+          }
+        },
+        "gemini-3.1-pro-preview": {
+          "name": "Gemini 3.1 Pro Preview",
+          "release_date": "2026-02-19",
+          "cost": {
+            "input": 2,
+            "output": 12,
+            "cache_read": 0.2,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 18,
+                "cache_read": 0.4,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 18,
+              "cache_read": 0.4
+            }
+          }
+        },
+        "gemini-4-argon": {
+          "name": "Gemini 4 Argon",
+          "release_date": "2026-10-13",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.1,
+            "input_audio": 2
+          }
+        },
+        "gemini-embedding-001": {
+          "name": "Gemini Embedding 001",
+          "release_date": "2025-07-14",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.15,
+            "output": 0
+          }
+        },
+        "gemini-3.5-flash": {
+          "name": "Gemini 3.5 Flash",
+          "release_date": "2026-05-19",
+          "status": "deprecated",
+          "cost": {
+            "input": 1.5,
+            "output": 9,
+            "cache_read": 0.15,
+            "input_audio": 1.5
+          }
+        },
+        "gemini-4-carbon": {
+          "name": "Gemini 4 Carbon",
+          "release_date": "2026-11-10",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.1,
+            "input_audio": 2
+          }
+        },
+        "gemini-embedding-2": {
+          "name": "Gemini Embedding 2",
+          "release_date": "2026-04-22",
+          "cost": {
+            "input": 0.2,
+            "output": 0,
+            "input_audio": 6.5
+          }
+        },
+        "gemini-3.1-flash-image": {
+          "name": "Nano Banana 2",
+          "release_date": "2026-05-28",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.5,
+            "output": 3
+          }
+        },
+        "gemini-flash-latest": {
+          "name": "Gemini Flash Latest",
+          "release_date": "2026-09-02",
+          "cost": {
+            "input": 0.75,
+            "output": 3.75,
+            "cache_read": 0.075,
+            "input_audio": 0.75
+          }
+        },
+        "gemini-3-pro-image": {
+          "name": "Nano Banana Pro",
+          "release_date": "2026-05-28",
+          "cost": {
+            "input": 2,
+            "output": 12
+          }
+        },
+        "gemini-4-hydrogen": {
+          "name": "Gemini 4 Hydrogen",
+          "release_date": "2026-11-12",
+          "cost": {
+            "input": 1.5,
+            "output": 7.5,
+            "cache_read": 0.075,
+            "input_audio": 1.5
+          }
+        },
+        "gemini-3.8-flash": {
+          "name": "Gemini 3.8 Flash",
+          "release_date": "2026-09-02",
+          "cost": {
+            "input": 0.75,
+            "output": 3.75,
+            "cache_read": 0.075,
+            "input_audio": 0.75
+          }
+        },
+        "gemini-3.7-flash": {
+          "name": "Gemini 3.7 Flash",
+          "release_date": "2026-08-13",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.75,
+            "output": 3.75,
+            "cache_read": 0.075,
+            "input_audio": 0.75
+          }
+        },
+        "gemini-2.5-flash-preview-tts": {
+          "name": "Gemini 2.5 Flash Preview TTS",
+          "release_date": "2025-05-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.5,
+            "output": 10
+          }
+        },
+        "gemini-2.5-flash-image": {
+          "name": "Nano Banana",
+          "release_date": "2025-10-02",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3,
+            "output": 2.5
+          }
+        },
+        "gemini-pro-latest": {
+          "name": "Gemini Pro Latest",
+          "release_date": "2026-02-19",
+          "cost": {
+            "input": 2,
+            "output": 12,
+            "cache_read": 0.2,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 18,
+                "cache_read": 0.4,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 18,
+              "cache_read": 0.4
+            }
+          }
+        },
+        "gemini-3.1-flash-lite-image": {
+          "name": "Nano Banana 2 Lite",
+          "release_date": "2026-06-30",
+          "cost": {
+            "input": 0.25,
+            "output": 1.5
+          }
+        },
+        "gemini-3.6-flash": {
+          "name": "Gemini 3.6 Flash",
+          "release_date": "2026-07-21",
+          "cost": {
+            "input": 0.75,
+            "output": 3.75,
+            "cache_read": 0.075,
+            "input_audio": 0.75
+          }
+        },
+        "gemini-3.1-pro-preview-customtools": {
+          "name": "Gemini 3.1 Pro Preview Custom Tools",
+          "release_date": "2026-02-19",
+          "cost": {
+            "input": 2,
+            "output": 12,
+            "cache_read": 0.2,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 18,
+                "cache_read": 0.4,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 18,
+              "cache_read": 0.4
+            }
+          }
+        }
+      }
+    },
+    "deepseek": {
+      "name": "DeepSeek",
+      "models": {
+        "deepseek-v4-flash": {
+          "name": "DeepSeek V4 Flash",
+          "release_date": "2026-10-17",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "reasoning": 0.6,
+            "cache_read": 0.003
+          }
+        },
+        "deepseek-flash": {
+          "name": "DeepSeek V4.1 Flash 1017",
+          "release_date": "2026-10-17",
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "reasoning": 0.6,
+            "cache_read": 0.003
+          }
+        },
+        "deepseek-v4-pro": {
+          "name": "DeepSeek V4 Pro",
+          "release_date": "2026-08-13",
+          "cost": {
+            "input": 0.66,
+            "output": 1.98,
+            "reasoning": 1.98,
+            "cache_read": 0.022
+          }
+        },
+        "deepseek-v4-flash-vision-exp": {
+          "name": "DeepSeek V4 Flash Vision Exp",
+          "release_date": "2026-10-17",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "reasoning": 0.6,
+            "cache_read": 0.003
+          }
+        }
+      }
+    },
+    "moonshotai": {
+      "name": "Moonshot AI",
+      "models": {
+        "kimi-k3": {
+          "name": "Kimi K3",
+          "release_date": "2026-07-16",
+          "cost": {
+            "input": 3,
+            "output": 15,
+            "cache_read": 0.3,
+            "cache_write": 3
+          }
+        },
+        "kimi-k3.1-pro-highspeed": {
+          "name": "Kimi K3.1 Pro Highspeed",
+          "release_date": "2026-10-23",
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache_read": 0.2,
+            "cache_write": 4
+          }
+        },
+        "kimi-k2.6": {
+          "name": "Kimi K2.6",
+          "release_date": "2026-04-20",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.95,
+            "output": 4,
+            "cache_read": 0.16
+          }
+        },
+        "kimi-k2.7-code-highspeed": {
+          "name": "Kimi K2.7 Code HighSpeed",
+          "release_date": "2026-06-12",
+          "status": "deprecated",
+          "cost": {
+            "input": 1.9,
+            "output": 8,
+            "cache_read": 0.38
+          }
+        },
+        "kimi-k2.7-code": {
+          "name": "Kimi K2.7 Code",
+          "release_date": "2026-06-12",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.95,
+            "output": 4,
+            "cache_read": 0.19
+          }
+        },
+        "kimi-k3.1-pro": {
+          "name": "Kimi K3.1 Pro",
+          "release_date": "2026-10-23",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.2,
+            "cache_write": 2
+          }
+        }
+      }
+    },
+    "moonshotai-cn": {
+      "name": "Moonshot AI (China)",
+      "models": {
+        "kimi-k3": {
+          "name": "Kimi K3",
+          "release_date": "2026-07-16",
+          "cost": {
+            "input": 2.9879,
+            "output": 14.9395,
+            "cache_read": 0.2988,
+            "cache_write": 2.9879
+          }
+        },
+        "kimi-k3.1-pro-highspeed": {
+          "name": "Kimi K3.1 Pro Highspeed",
+          "release_date": "2026-10-23",
+          "cost": {
+            "input": 3.8874,
+            "output": 20.3342,
+            "cache_read": 0.1944,
+            "cache_write": 3.8874
+          }
+        },
+        "kimi-k2.6": {
+          "name": "Kimi K2.6",
+          "release_date": "2026-04-20",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.9711,
+            "output": 4.0337,
+            "cache_read": 0.1643
+          }
+        },
+        "kimi-k2.7-code-highspeed": {
+          "name": "Kimi K2.7 Code HighSpeed",
+          "release_date": "2026-06-12",
+          "status": "deprecated",
+          "cost": {
+            "input": 1.9421,
+            "output": 8.0673,
+            "cache_read": 0.3884
+          }
+        },
+        "kimi-k2.7-code": {
+          "name": "Kimi K2.7 Code",
+          "release_date": "2026-06-12",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.9711,
+            "output": 4.0337,
+            "cache_read": 0.1942
+          }
+        },
+        "kimi-k3.1-pro": {
+          "name": "Kimi K3.1 Pro",
+          "release_date": "2026-10-23",
+          "cost": {
+            "input": 1.9437,
+            "output": 10.1671,
+            "cache_read": 0.1944,
+            "cache_write": 1.9437
+          }
+        }
+      }
+    },
+    "zai": {
+      "name": "Z.AI",
+      "models": {
+        "glm-4.5": {
+          "name": "GLM-4.5",
+          "release_date": "2025-07-28",
+          "cost": {
+            "input": 0.6,
+            "output": 2.2,
+            "cache_read": 0.11,
+            "cache_write": 0
+          }
+        },
+        "glm-4.7-flash": {
+          "name": "GLM-4.7-Flash",
+          "release_date": "2026-01-19",
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          }
+        },
+        "glm-5.2": {
+          "name": "GLM-5.2",
+          "release_date": "2026-06-13",
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cache_read": 0.26,
+            "cache_write": 0
+          }
+        },
+        "glm-4.7": {
+          "name": "GLM-4.7",
+          "release_date": "2025-12-22",
+          "cost": {
+            "input": 0.6,
+            "output": 2.2,
+            "cache_read": 0.11,
+            "cache_write": 0
+          }
+        },
+        "glm-4.6": {
+          "name": "GLM-4.6",
+          "release_date": "2025-09-30",
+          "cost": {
+            "input": 0.6,
+            "output": 2.2,
+            "cache_read": 0.11,
+            "cache_write": 0
+          }
+        },
+        "glm-5.3-flashx": {
+          "name": "GLM-5.3-FlashX",
+          "release_date": "2026-09-18",
+          "cost": {
+            "input": 0.37,
+            "output": 1.25,
+            "cache_read": 0.075,
+            "cache_write": 0
+          }
+        },
+        "glm-5.3-flashx-legal": {
+          "name": "GLM-5.3-FlashX-Legal",
+          "release_date": "2026-11-02",
+          "cost": {
+            "input": 0.37,
+            "output": 1.25,
+            "cache_read": 0.075,
+            "cache_write": 0
+          }
+        },
+        "glm-5.1": {
+          "name": "GLM-5.1",
+          "release_date": "2026-04-07",
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cache_read": 0.26,
+            "cache_write": 0
+          }
+        },
+        "glm-4.5v": {
+          "name": "GLM-4.5V",
+          "release_date": "2025-08-11",
+          "cost": {
+            "input": 0.6,
+            "output": 1.8,
+            "cache_read": 0.11,
+            "cache_write": 0
+          }
+        },
+        "glm-4.7-flashx": {
+          "name": "GLM-4.7-FlashX",
+          "release_date": "2026-01-19",
+          "cost": {
+            "input": 0.07,
+            "output": 0.4,
+            "cache_read": 0.01,
+            "cache_write": 0
+          }
+        },
+        "glm-5v-turbo": {
+          "name": "GLM-5V-Turbo",
+          "release_date": "2026-04-01",
+          "cost": {
+            "input": 1.2,
+            "output": 4,
+            "cache_read": 0.24,
+            "cache_write": 0
+          }
+        },
+        "glm-5.3": {
+          "name": "GLM-5.3",
+          "release_date": "2026-08-14",
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cache_read": 0.26,
+            "cache_write": 0
+          }
+        },
+        "glm-4.5-flash": {
+          "name": "GLM-4.5-Flash",
+          "release_date": "2025-07-28",
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          }
+        },
+        "glm-4.5-air": {
+          "name": "GLM-4.5-Air",
+          "release_date": "2025-07-28",
+          "cost": {
+            "input": 0.2,
+            "output": 1.1,
+            "cache_read": 0.03,
+            "cache_write": 0
+          }
+        },
+        "glm-4.6v": {
+          "name": "GLM-4.6V",
+          "release_date": "2025-12-08",
+          "cost": {
+            "input": 0.3,
+            "output": 0.9,
+            "cache_read": 0.05,
+            "cache_write": 0
+          }
+        },
+        "glm-5.3-flash": {
+          "name": "GLM-5.3-Flash",
+          "release_date": "2026-08-26",
+          "cost": {
+            "input": 0.15,
+            "output": 0.5,
+            "cache_read": 0.03,
+            "cache_write": 0
+          }
+        },
+        "glm-4.6v-flash": {
+          "name": "GLM-4.6V-Flash",
+          "release_date": "2025-12-08",
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          }
+        },
+        "glm-5": {
+          "name": "GLM-5",
+          "release_date": "2026-02-12",
+          "cost": {
+            "input": 1,
+            "output": 3.2,
+            "cache_read": 0.2,
+            "cache_write": 0
+          }
+        },
+        "glm-4-32b-0414-128k": {
+          "name": "GLM-4-32B-0414-128K",
+          "release_date": "2025-04-14",
+          "cost": {
+            "input": 0.1,
+            "output": 0.1
+          }
+        },
+        "glm-5-turbo": {
+          "name": "GLM-5-Turbo",
+          "release_date": "2026-03-16",
+          "cost": {
+            "input": 1.2,
+            "output": 4,
+            "cache_read": 0.24,
+            "cache_write": 0
+          }
+        }
+      }
+    },
+    "zhipuai": {
+      "name": "Zhipu AI",
+      "models": {
+        "glm-4.5": {
+          "name": "GLM-4.5",
+          "release_date": "2025-07-28",
+          "cost": {
+            "input": 0.6,
+            "output": 2.2,
+            "cache_read": 0.11,
+            "cache_write": 0
+          }
+        },
+        "glm-4.7-flash": {
+          "name": "GLM-4.7-Flash",
+          "release_date": "2026-01-19",
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          }
+        },
+        "glm-5.2": {
+          "name": "GLM-5.2",
+          "release_date": "2026-06-13",
+          "cost": {
+            "input": 1.19516,
+            "output": 4.18306,
+            "cache_read": 0.29879,
+            "cache_write": 0
+          }
+        },
+        "glm-4.7": {
+          "name": "GLM-4.7",
+          "release_date": "2025-12-22",
+          "cost": {
+            "input": 0.44819,
+            "output": 2.09153,
+            "cache_read": 0.08964,
+            "cache_write": 0,
+            "tiers": [
+              {
+                "input": 0.59758,
+                "output": 2.39032,
+                "cache_read": 0.11952,
+                "cache_write": 0,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              }
+            ]
+          }
+        },
+        "glm-4.6": {
+          "name": "GLM-4.6",
+          "release_date": "2025-09-30",
+          "cost": {
+            "input": 0.6,
+            "output": 2.2,
+            "cache_read": 0.11,
+            "cache_write": 0
+          }
+        },
+        "glm-5.3-flashx": {
+          "name": "GLM-5.3-FlashX",
+          "release_date": "2026-09-18",
+          "cost": {
+            "input": 0.29879,
+            "output": 1.04577,
+            "cache_read": 0.08516,
+            "cache_write": 0
+          }
+        },
+        "glm-5.3-flashx-legal": {
+          "name": "GLM-5.3-FlashX-Legal",
+          "release_date": "2026-11-02",
+          "cost": {
+            "input": 0.29943,
+            "output": 1.04801,
+            "cache_read": 0.08534,
+            "cache_write": 0
+          }
+        },
+        "glm-5.1": {
+          "name": "GLM-5.1",
+          "release_date": "2026-04-07",
+          "cost": {
+            "input": 0.89637,
+            "output": 3.58548,
+            "cache_read": 0.19421,
+            "cache_write": 0,
+            "tiers": [
+              {
+                "input": 1.19516,
+                "output": 4.18306,
+                "cache_read": 0.29879,
+                "cache_write": 0,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              }
+            ]
+          }
+        },
+        "glm-4.5v": {
+          "name": "GLM-4.5V",
+          "release_date": "2025-08-11",
+          "cost": {
+            "input": 0.29879,
+            "output": 0.89637,
+            "cache_read": 0.05976,
+            "cache_write": 0,
+            "tiers": [
+              {
+                "input": 0.59758,
+                "output": 1.79274,
+                "cache_read": 0.11952,
+                "cache_write": 0,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              }
+            ]
+          }
+        },
+        "glm-4.7-flashx": {
+          "name": "GLM-4.7-FlashX",
+          "release_date": "2026-01-19",
+          "cost": {
+            "input": 0.0747,
+            "output": 0.44819,
+            "cache_read": 0.01494,
+            "cache_write": 0
+          }
+        },
+        "glm-5v-turbo": {
+          "name": "GLM-5V-Turbo",
+          "release_date": "2026-04-01",
+          "cost": {
+            "input": 0.74698,
+            "output": 3.28669,
+            "cache_read": 0.17927,
+            "cache_write": 0,
+            "tiers": [
+              {
+                "input": 1.04577,
+                "output": 3.88427,
+                "cache_read": 0.26891,
+                "cache_write": 0,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              }
+            ]
+          }
+        },
+        "glm-5.3": {
+          "name": "GLM-5.3",
+          "release_date": "2026-08-14",
+          "cost": {
+            "input": 1.19516,
+            "output": 4.18306,
+            "cache_read": 0.29879,
+            "cache_write": 0
+          }
+        },
+        "glm-4.5-flash": {
+          "name": "GLM-4.5-Flash",
+          "release_date": "2025-07-28",
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          }
+        },
+        "glm-4.5-air": {
+          "name": "GLM-4.5-Air",
+          "release_date": "2025-07-28",
+          "cost": {
+            "input": 0.11952,
+            "output": 0.89637,
+            "cache_read": 0.0239,
+            "cache_write": 0,
+            "tiers": [
+              {
+                "input": 0.17927,
+                "output": 1.19516,
+                "cache_read": 0.03585,
+                "cache_write": 0,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              }
+            ]
+          }
+        },
+        "glm-4.6v": {
+          "name": "GLM-4.6V",
+          "release_date": "2025-12-08",
+          "cost": {
+            "input": 0.1494,
+            "output": 0.44819,
+            "cache_read": 0.02988,
+            "cache_write": 0,
+            "tiers": [
+              {
+                "input": 0.29879,
+                "output": 0.89637,
+                "cache_read": 0.05976,
+                "cache_write": 0,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              }
+            ]
+          }
+        },
+        "glm-5.3-flash": {
+          "name": "GLM-5.3-Flash",
+          "release_date": "2026-08-26",
+          "cost": {
+            "input": 0.11952,
+            "output": 0.41831,
+            "cache_read": 0.03436,
+            "cache_write": 0
+          }
+        },
+        "glm-4.6v-flash": {
+          "name": "GLM-4.6V-Flash",
+          "release_date": "2025-12-08",
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cache_read": 0,
+            "cache_write": 0
+          }
+        },
+        "glm-5": {
+          "name": "GLM-5",
+          "release_date": "2026-02-12",
+          "cost": {
+            "input": 0.59758,
+            "output": 2.68911,
+            "cache_read": 0.1494,
+            "cache_write": 0,
+            "tiers": [
+              {
+                "input": 0.89637,
+                "output": 3.28669,
+                "cache_read": 0.22409,
+                "cache_write": 0,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "alibaba": {
+      "name": "Alibaba",
+      "models": {
+        "qwen3.5-flash": {
+          "name": "Qwen3.5 Flash",
+          "release_date": "2026-02-23",
+          "cost": {
+            "input": 0.1,
+            "output": 0.4,
+            "cache_read": 0.01,
+            "cache_write": 0.125
+          }
+        },
+        "glm-5.2": {
+          "name": "GLM-5.2",
+          "release_date": "2026-06-13",
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cache_read": 0.28,
+            "cache_write": 0
+          }
+        },
+        "kimi-k3": {
+          "name": "Kimi K3",
+          "release_date": "2026-07-16",
+          "cost": {
+            "input": 3,
+            "output": 15,
+            "cache_read": 0.3
+          }
+        },
+        "qwen3.5-122b-a10b": {
+          "name": "Qwen3.5 122B-A10B",
+          "release_date": "2026-02-23",
+          "cost": {
+            "input": 0.4,
+            "output": 3.2
+          }
+        },
+        "qwen3.7-max": {
+          "name": "Qwen3.7 Max",
+          "release_date": "2026-05-21",
+          "cost": {
+            "input": 2.5,
+            "output": 7.5,
+            "cache_read": 0.5,
+            "cache_write": 3.125
+          }
+        },
+        "deepseek-v4-flash-0731": {
+          "name": "DeepSeek V4 Flash 0731",
+          "release_date": "2026-07-31",
+          "cost": {
+            "input": 0.44,
+            "output": 1.32,
+            "cache_read": 0.044
+          }
+        },
+        "qwen-plus-character": {
+          "name": "Qwen Plus Character",
+          "release_date": "2026-01-30",
+          "cost": {
+            "input": 0.5,
+            "output": 1.4,
+            "cache_read": 0.1
+          }
+        },
+        "glm-5.3-prime": {
+          "name": "GLM-5.3 Prime",
+          "release_date": "2026-08-14",
+          "cost": {
+            "input": 2.8,
+            "output": 8.8,
+            "cache_read": 0.56
+          }
+        },
+        "qwen3.6-27b": {
+          "name": "Qwen3.6 27B",
+          "release_date": "2026-04-22",
+          "cost": {
+            "input": 0.6,
+            "output": 3.6
+          }
+        },
+        "qwen3.6-flash": {
+          "name": "Qwen3.6 Flash",
+          "release_date": "2026-04-27",
+          "cost": {
+            "input": 0.25,
+            "output": 1.5,
+            "cache_read": 0.025,
+            "cache_write": 0.3125,
+            "tiers": [
+              {
+                "input": 1,
+                "output": 4,
+                "cache_read": 0.1,
+                "cache_write": 1.25,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 1,
+              "output": 4,
+              "cache_read": 0.1,
+              "cache_write": 1.25
+            }
+          }
+        },
+        "qwen-plus": {
+          "name": "Qwen Plus",
+          "release_date": "2024-01-25",
+          "cost": {
+            "input": 0.4,
+            "output": 1.2,
+            "reasoning": 4,
+            "cache_read": 0.08,
+            "cache_write": 0.5,
+            "tiers": [
+              {
+                "input": 1.2,
+                "output": 3.6,
+                "reasoning": 12,
+                "cache_read": 0.24,
+                "cache_write": 1.5,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 1.2,
+              "output": 3.6,
+              "reasoning": 12,
+              "cache_read": 0.24,
+              "cache_write": 1.5
+            }
+          }
+        },
+        "qwen3.6-plus": {
+          "name": "Qwen3.6 Plus",
+          "release_date": "2026-04-02",
+          "cost": {
+            "input": 0.5,
+            "output": 3,
+            "cache_read": 0.05,
+            "cache_write": 0.625,
+            "tiers": [
+              {
+                "input": 2,
+                "output": 6,
+                "cache_read": 0.2,
+                "cache_write": 2.5,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 2,
+              "output": 6,
+              "cache_read": 0.2,
+              "cache_write": 2.5
+            }
+          }
+        },
+        "qwen3.8-max": {
+          "name": "Qwen3.8 Max",
+          "release_date": "2026-08-03",
+          "cost": {
+            "input": 2,
+            "output": 6,
+            "cache_read": 0.25,
+            "cache_write": 2.5
+          }
+        },
+        "qwen-vl-ocr": {
+          "name": "Qwen-VL OCR",
+          "release_date": "2024-10-28",
+          "cost": {
+            "input": 0.07,
+            "output": 0.16
+          }
+        },
+        "qwen-flash": {
+          "name": "Qwen Flash",
+          "release_date": "2025-07-28",
+          "cost": {
+            "input": 0.05,
+            "output": 0.4,
+            "cache_read": 0.01,
+            "cache_write": 0.0625,
+            "tiers": [
+              {
+                "input": 0.25,
+                "output": 2,
+                "cache_read": 0.05,
+                "cache_write": 0.3125,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 0.25,
+              "output": 2,
+              "cache_read": 0.05,
+              "cache_write": 0.3125
+            }
+          }
+        },
+        "kimi-k3.1-pro-prime": {
+          "name": "Kimi K3.1 Pro Prime",
+          "release_date": "2026-10-23",
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache_read": 0.2
+          }
+        },
+        "qwen3-coder-flash": {
+          "name": "Qwen3 Coder Flash",
+          "release_date": "2025-07-28",
+          "cost": {
+            "input": 0.3,
+            "output": 1.5,
+            "cache_read": 0.06,
+            "cache_write": 0.375,
+            "tiers": [
+              {
+                "input": 0.5,
+                "output": 2.5,
+                "cache_read": 0.1,
+                "cache_write": 0.625,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              },
+              {
+                "input": 0.8,
+                "output": 4,
+                "cache_read": 0.16,
+                "cache_write": 1,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              },
+              {
+                "input": 1.6,
+                "output": 9.6,
+                "cache_read": 0.32,
+                "cache_write": 2,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ]
+          }
+        },
+        "qwen3-vl-30b-a3b": {
+          "name": "Qwen3-VL 30B-A3B",
+          "release_date": "2025-04",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.2,
+            "output": 0.8,
+            "reasoning": 2.4
+          }
+        },
+        "qwen3.8-flash": {
+          "name": "Qwen3.8 Flash",
+          "release_date": "2026-08-26",
+          "cost": {
+            "input": 0.15,
+            "output": 0.47,
+            "cache_read": 0.016,
+            "cache_write": 0.2
+          }
+        },
+        "qwen-mt-lite": {
+          "name": "Qwen-MT Lite",
+          "release_date": "2025-11-19",
+          "cost": {
+            "input": 0.12,
+            "output": 0.36
+          }
+        },
+        "qwen-flash-character": {
+          "name": "Qwen Flash Character",
+          "release_date": "2026-01-13",
+          "cost": {
+            "input": 0.05,
+            "output": 0.4,
+            "cache_read": 0.01
+          }
+        },
+        "qwen3.5-35b-a3b": {
+          "name": "Qwen3.5 35B-A3B",
+          "release_date": "2026-02-23",
+          "cost": {
+            "input": 0.25,
+            "output": 2
+          }
+        },
+        "qwen3.6-35b-a3b": {
+          "name": "Qwen3.6 35B-A3B",
+          "release_date": "2026-04-17",
+          "cost": {
+            "input": 0.375,
+            "output": 2.25
+          }
+        },
+        "qwen-mt-flash": {
+          "name": "Qwen-MT Flash",
+          "release_date": "2025-11-11",
+          "cost": {
+            "input": 0.16,
+            "output": 0.49
+          }
+        },
+        "qwen-max": {
+          "name": "Qwen Max",
+          "release_date": "2024-04-03",
+          "cost": {
+            "input": 1.6,
+            "output": 6.4,
+            "cache_read": 0.32
+          }
+        },
+        "qwen3-vl-plus": {
+          "name": "Qwen3-VL Plus",
+          "release_date": "2025-09-23",
+          "cost": {
+            "input": 0.2,
+            "output": 1.6,
+            "cache_read": 0.04,
+            "cache_write": 0.25,
+            "tiers": [
+              {
+                "input": 0.3,
+                "output": 2.4,
+                "cache_read": 0.06,
+                "cache_write": 0.375,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              },
+              {
+                "input": 0.6,
+                "output": 4.8,
+                "cache_read": 0.12,
+                "cache_write": 0.75,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              }
+            ]
+          }
+        },
+        "qwen3.7-plus": {
+          "name": "Qwen3.7 Plus",
+          "release_date": "2026-06-02",
+          "cost": {
+            "input": 0.4,
+            "output": 1.6,
+            "cache_read": 0.08,
+            "cache_write": 0.5,
+            "tiers": [
+              {
+                "input": 1.2,
+                "output": 4.8,
+                "cache_read": 0.24,
+                "cache_write": 1.5,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 1.2,
+              "output": 4.8,
+              "cache_read": 0.24,
+              "cache_write": 1.5
+            }
+          }
+        },
+        "qwen-plus-character-ja": {
+          "name": "Qwen Plus Character (Japanese)",
+          "release_date": "2024-01",
+          "cost": {
+            "input": 0.5,
+            "output": 1.4,
+            "cache_read": 0.1
+          }
+        },
+        "qwen3.5-27b": {
+          "name": "Qwen3.5 27B",
+          "release_date": "2026-02-23",
+          "cost": {
+            "input": 0.3,
+            "output": 2.4
+          }
+        },
+        "qwen4-max": {
+          "name": "Qwen4 Max",
+          "release_date": "2026-11-16",
+          "cost": {
+            "input": 1.5,
+            "output": 4.5,
+            "cache_read": 0.075,
+            "cache_write": 1.875
+          }
+        },
+        "qwen-mt-plus": {
+          "name": "Qwen-MT Plus",
+          "release_date": "2025-01",
+          "cost": {
+            "input": 2.46,
+            "output": 7.37
+          }
+        },
+        "qwen3.8-omni-flash": {
+          "name": "Qwen3.8 Omni Flash",
+          "release_date": "2026-09-17",
+          "cost": {
+            "input": 0.15,
+            "output": 0.47,
+            "cache_read": 0.016
+          }
+        },
+        "qwen3-omni-flash": {
+          "name": "Qwen3-Omni Flash",
+          "release_date": "2025-09-15",
+          "cost": {
+            "input": 0.43,
+            "output": 1.66,
+            "input_audio": 3.81,
+            "output_audio": 15.11
+          }
+        },
+        "qwen3.5-plus": {
+          "name": "Qwen3.5 Plus",
+          "release_date": "2026-02-16",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.4,
+            "output": 2.4,
+            "reasoning": 2.4,
+            "cache_write": 0.5,
+            "tiers": [
+              {
+                "input": 0.5,
+                "output": 3,
+                "cache_write": 0.625,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 0.5,
+              "output": 3,
+              "cache_write": 0.625
+            }
+          }
+        },
+        "kimi-k3.1-pro": {
+          "name": "Kimi K3.1 Pro",
+          "release_date": "2026-10-23",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.2
+          }
+        },
+        "qwen3.7-flash": {
+          "name": "Qwen3.7 Flash",
+          "release_date": "2026-07-15",
+          "cost": {
+            "input": 0.03,
+            "output": 0.13,
+            "cache_read": 0.006,
+            "cache_write": 0.0375,
+            "tiers": [
+              {
+                "input": 0.1,
+                "output": 0.4,
+                "cache_read": 0.02,
+                "cache_write": 0.125,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              },
+              {
+                "input": 0.2,
+                "output": 0.8,
+                "cache_read": 0.04,
+                "cache_write": 0.25,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ]
+          }
+        },
+        "qwen3.5-397b-a17b": {
+          "name": "Qwen3.5 397B-A17B",
+          "release_date": "2026-02-15",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.6,
+            "output": 3.6
+          }
+        },
+        "kimi/kimi-k3": {
+          "name": "Kimi K3",
+          "release_date": "2026-07-16",
+          "cost": {
+            "input": 3,
+            "output": 15,
+            "cache_read": 0.3
+          }
+        },
+        "ZHIPU/GLM-5.3": {
+          "name": "GLM-5.3",
+          "release_date": "2026-08-14",
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cache_read": 0.26
+          }
+        },
+        "ZHIPU/GLM-5.2": {
+          "name": "GLM-5.2",
+          "release_date": "2026-06-13",
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cache_read": 0.26
+          }
+        },
+        "mindlab/macaron-v1-tall": {
+          "name": "Macaron V1 Tall",
+          "release_date": "2026-07-21",
+          "cost": {
+            "input": 0.45,
+            "output": 2.6,
+            "cache_read": 0.08,
+            "cache_write": 0.08
+          }
+        },
+        "mindlab/macaron-v1.1-venti-pro": {
+          "name": "Macaron V1.1 Venti Pro",
+          "release_date": "2026-09-22",
+          "cost": {
+            "input": 2,
+            "output": 10,
+            "cache_read": 0.1,
+            "cache_write": 0.1
+          }
+        },
+        "mindlab/macaron-v1.1-venti": {
+          "name": "Macaron V1.1 Venti",
+          "release_date": "2026-09-22",
+          "cost": {
+            "input": 1.19,
+            "output": 3.74,
+            "cache_read": 0.22,
+            "cache_write": 0.22
+          }
+        },
+        "mindlab/macaron-v1.1-coding-venti": {
+          "name": "Macaron V1.1 Coding Venti",
+          "release_date": "2026-09-22",
+          "cost": {
+            "input": 1.19,
+            "output": 3.74,
+            "cache_read": 0.22,
+            "cache_write": 0.22
+          }
+        }
+      }
+    },
+    "alibaba-cn": {
+      "name": "Alibaba (China)",
+      "models": {
+        "deepseek-v4.1-flash": {
+          "name": "DeepSeek V4.1 Flash",
+          "release_date": "2026-09-10",
+          "cost": {
+            "input": 0.29754,
+            "output": 1.19015,
+            "cache_read": 0.01488
+          }
+        },
+        "deepseek-v3-2-exp": {
+          "name": "DeepSeek V3.2 Exp",
+          "release_date": "2025-01-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.287,
+            "output": 0.431
+          }
+        },
+        "qwen3.5-flash": {
+          "name": "Qwen3.5 Flash",
+          "release_date": "2026-02-23",
+          "cost": {
+            "input": 0.029,
+            "output": 0.287,
+            "reasoning": 0.287,
+            "tiers": [
+              {
+                "input": 0.115,
+                "output": 1.147,
+                "reasoning": 1.147,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              },
+              {
+                "input": 0.172,
+                "output": 1.72,
+                "reasoning": 1.72,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ]
+          }
+        },
+        "moonshot-kimi-k2-instruct": {
+          "name": "Moonshot Kimi K2 Instruct",
+          "release_date": "2025-01-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.574,
+            "output": 2.294
+          }
+        },
+        "kimi-k2-thinking": {
+          "name": "Moonshot Kimi K2 Thinking",
+          "release_date": "2025-11-06",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.574,
+            "output": 2.294
+          }
+        },
+        "glm-5.2": {
+          "name": "GLM-5.2",
+          "release_date": "2026-06-13",
+          "cost": {
+            "input": 1.1,
+            "output": 3.851,
+            "cache_read": 0.275,
+            "cache_write": 0
+          }
+        },
+        "deepseek-r1-distill-llama-8b": {
+          "name": "DeepSeek R1 Distill Llama 8B",
+          "release_date": "2025-01-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 0,
+            "output": 0
+          }
+        },
+        "kimi-k3": {
+          "name": "Kimi K3",
+          "release_date": "2026-07-16",
+          "cost": {
+            "input": 2.827,
+            "output": 14.133,
+            "cache_read": 0.283
+          }
+        },
+        "deepseek-r1-distill-qwen-32b": {
+          "name": "DeepSeek R1 Distill Qwen 32B",
+          "release_date": "2025-01-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.287,
+            "output": 0.861
+          }
+        },
+        "qwen-doc-turbo": {
+          "name": "Qwen Doc Turbo",
+          "release_date": "2024-01",
+          "cost": {
+            "input": 0.087,
+            "output": 0.144
+          }
+        },
+        "qwen3.5-122b-a10b": {
+          "name": "Qwen3.5 122B-A10B",
+          "release_date": "2026-02-23",
+          "cost": {
+            "input": 0.119773,
+            "output": 0.958184,
+            "tiers": [
+              {
+                "input": 0.299433,
+                "output": 2.395461,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              }
+            ]
+          }
+        },
+        "qwen3.7-max": {
+          "name": "Qwen3.7 Max",
+          "release_date": "2026-05-21",
+          "cost": {
+            "input": 1.65,
+            "output": 4.951,
+            "cache_read": 0.33,
+            "cache_write": 2.0625
+          }
+        },
+        "deepseek-r1-0528": {
+          "name": "DeepSeek R1 0528",
+          "release_date": "2025-05-28",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.574,
+            "output": 2.294
+          }
+        },
+        "qwen-deep-research": {
+          "name": "Qwen Deep Research",
+          "release_date": "2024-01",
+          "cost": {
+            "input": 7.742,
+            "output": 23.367
+          }
+        },
+        "deepseek-v4-flash-0731": {
+          "name": "DeepSeek V4 Flash 0731",
+          "release_date": "2026-07-31",
+          "cost": {
+            "input": 0.449149,
+            "output": 1.347447
+          }
+        },
+        "qwen-plus-character": {
+          "name": "Qwen Plus Character",
+          "release_date": "2024-01",
+          "cost": {
+            "input": 0.115,
+            "output": 0.287
+          }
+        },
+        "glm-5.3-prime": {
+          "name": "GLM-5.3 Prime",
+          "release_date": "2026-08-14",
+          "cost": {
+            "input": 2.395461,
+            "output": 8.384113
+          }
+        },
+        "qwen3.6-27b": {
+          "name": "Qwen3.6 27B",
+          "release_date": "2026-04-22",
+          "cost": {
+            "input": 0.449149,
+            "output": 2.694894
+          }
+        },
+        "glm-5.1": {
+          "name": "GLM-5.1",
+          "release_date": "2026-04-14",
+          "cost": {
+            "input": 0.825,
+            "output": 3.301,
+            "cache_read": 0.165,
+            "cache_write": 1.03125,
+            "tiers": [
+              {
+                "input": 1.1,
+                "output": 3.851,
+                "cache_read": 0.22,
+                "cache_write": 1.375,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              }
+            ]
+          }
+        },
+        "qwen-math-turbo": {
+          "name": "Qwen Math Turbo",
+          "release_date": "2024-09-19",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.287,
+            "output": 0.861
+          }
+        },
+        "qwen3.6-flash": {
+          "name": "Qwen3.6 Flash",
+          "release_date": "2026-04-27",
+          "cost": {
+            "input": 0.165,
+            "output": 0.99,
+            "cache_read": 0.0165,
+            "cache_write": 0.20625,
+            "tiers": [
+              {
+                "input": 0.66,
+                "output": 3.961,
+                "cache_read": 0.066,
+                "cache_write": 0.825,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 0.66,
+              "output": 3.961,
+              "cache_read": 0.066,
+              "cache_write": 0.825
+            }
+          }
+        },
+        "kimi-k2.6": {
+          "name": "Moonshot Kimi K2.6",
+          "release_date": "2026-04-21",
+          "cost": {
+            "input": 0.929,
+            "output": 3.858,
+            "cache_read": 0.1858,
+            "cache_write": 1.16125
+          }
+        },
+        "qwen-plus": {
+          "name": "Qwen Plus",
+          "release_date": "2024-01-25",
+          "cost": {
+            "input": 0.115,
+            "output": 0.287,
+            "reasoning": 1.147,
+            "cache_read": 0.023,
+            "cache_write": 0.144,
+            "tiers": [
+              {
+                "input": 0.345,
+                "output": 2.868,
+                "reasoning": 3.441,
+                "cache_read": 0.069,
+                "cache_write": 0.43125,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              },
+              {
+                "input": 0.689,
+                "output": 6.881,
+                "reasoning": 9.175,
+                "cache_read": 0.1378,
+                "cache_write": 0.86125,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ]
+          }
+        },
+        "qwen3.6-plus": {
+          "name": "Qwen3.6 Plus",
+          "release_date": "2026-04-02",
+          "cost": {
+            "input": 0.276,
+            "output": 1.651,
+            "cache_read": 0.0276,
+            "cache_write": 0.345,
+            "tiers": [
+              {
+                "input": 1.101,
+                "output": 6.602,
+                "cache_read": 0.1101,
+                "cache_write": 1.37625,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 1.101,
+              "output": 6.602,
+              "cache_read": 0.1101,
+              "cache_write": 1.37625
+            }
+          }
+        },
+        "qwen3.8-max": {
+          "name": "Qwen3.8 Max",
+          "release_date": "2026-08-03",
+          "cost": {
+            "input": 1.77744,
+            "output": 5.33231,
+            "cache_read": 0.22218,
+            "cache_write": 2.22179
+          }
+        },
+        "deepseek-v3": {
+          "name": "DeepSeek V3",
+          "release_date": "2024-12-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.287,
+            "output": 1.147
+          }
+        },
+        "qwen-vl-ocr": {
+          "name": "Qwen-VL OCR",
+          "release_date": "2024-10-28",
+          "cost": {
+            "input": 0.043,
+            "output": 0.072
+          }
+        },
+        "qwen-flash": {
+          "name": "Qwen Flash",
+          "release_date": "2025-07-28",
+          "cost": {
+            "input": 0.022,
+            "output": 0.216,
+            "cache_read": 0.0044,
+            "cache_write": 0.0275,
+            "tiers": [
+              {
+                "input": 0.087,
+                "output": 0.861,
+                "cache_read": 0.0174,
+                "cache_write": 0.10875,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              },
+              {
+                "input": 0.173,
+                "output": 1.721,
+                "cache_read": 0.0346,
+                "cache_write": 0.21625,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ]
+          }
+        },
+        "glm-5.3": {
+          "name": "GLM-5.3",
+          "release_date": "2026-08-14",
+          "cost": {
+            "input": 1.1,
+            "output": 3.851,
+            "cache_read": 0.275,
+            "cache_write": 0
+          }
+        },
+        "kimi-k3.1-pro-prime": {
+          "name": "Kimi K3.1 Pro Prime",
+          "release_date": "2026-10-23",
+          "cost": {
+            "input": 3.892624,
+            "output": 20.361418,
+            "cache_read": 0.194631
+          }
+        },
+        "qwen3-coder-flash": {
+          "name": "Qwen3 Coder Flash",
+          "release_date": "2025-07-28",
+          "cost": {
+            "input": 0.144,
+            "output": 0.574,
+            "cache_read": 0.0288,
+            "cache_write": 0.18,
+            "tiers": [
+              {
+                "input": 0.216,
+                "output": 0.861,
+                "cache_read": 0.0432,
+                "cache_write": 0.27,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              },
+              {
+                "input": 0.359,
+                "output": 1.434,
+                "cache_read": 0.0718,
+                "cache_write": 0.44875,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              },
+              {
+                "input": 0.717,
+                "output": 3.584,
+                "cache_read": 0.1434,
+                "cache_write": 0.89625,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ]
+          }
+        },
+        "tongyi-intent-detect-v3": {
+          "name": "Tongyi Intent Detect V3",
+          "release_date": "2024-01",
+          "cost": {
+            "input": 0.058,
+            "output": 0.144
+          }
+        },
+        "deepseek-v3.2": {
+          "name": "DeepSeek V3.2",
+          "release_date": "2025-12-01",
+          "cost": {
+            "input": 0.299433,
+            "output": 0.449149
+          }
+        },
+        "qwen3-vl-30b-a3b": {
+          "name": "Qwen3-VL 30B-A3B",
+          "release_date": "2025-04",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.108,
+            "output": 0.431,
+            "reasoning": 1.076
+          }
+        },
+        "qwen-long": {
+          "name": "Qwen Long",
+          "release_date": "2025-01-25",
+          "cost": {
+            "input": 0.072,
+            "output": 0.287
+          }
+        },
+        "qwen3.8-flash": {
+          "name": "Qwen3.8 Flash",
+          "release_date": "2026-08-26",
+          "cost": {
+            "input": 0.11875,
+            "output": 0.40073,
+            "cache_read": 0.014844,
+            "cache_write": 0.185547
+          }
+        },
+        "deepseek-v4-flash": {
+          "name": "DeepSeek V4 Flash",
+          "release_date": "2026-04-24",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.14,
+            "output": 0.28,
+            "cache_read": 0.0028
+          }
+        },
+        "MiniMax-M2.5": {
+          "name": "MiniMax-M2.5",
+          "release_date": "2026-02-12",
+          "cost": {
+            "input": 0.3,
+            "output": 1.2
+          }
+        },
+        "qwen3.5-35b-a3b": {
+          "name": "Qwen3.5 35B-A3B",
+          "release_date": "2026-02-23",
+          "cost": {
+            "input": 0.059887,
+            "output": 0.479092,
+            "tiers": [
+              {
+                "input": 0.239546,
+                "output": 1.916369,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              }
+            ]
+          }
+        },
+        "qwen3.6-35b-a3b": {
+          "name": "Qwen3.6 35B-A3B",
+          "release_date": "2026-04-17",
+          "cost": {
+            "input": 0.269489,
+            "output": 1.616936
+          }
+        },
+        "qwen-max": {
+          "name": "Qwen Max",
+          "release_date": "2024-04-03",
+          "cost": {
+            "input": 0.345,
+            "output": 1.377
+          }
+        },
+        "qwen3-vl-plus": {
+          "name": "Qwen3-VL Plus",
+          "release_date": "2025-09-23",
+          "cost": {
+            "input": 0.143353,
+            "output": 1.433525,
+            "cache_read": 0.028671,
+            "cache_write": 0.179191,
+            "tiers": [
+              {
+                "input": 0.215,
+                "output": 2.15,
+                "cache_read": 0.043,
+                "cache_write": 0.26875,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              },
+              {
+                "input": 0.43,
+                "output": 4.301,
+                "cache_read": 0.086,
+                "cache_write": 0.5375,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              }
+            ]
+          }
+        },
+        "deepseek-r1-distill-qwen-7b": {
+          "name": "DeepSeek R1 Distill Qwen 7B",
+          "release_date": "2025-01-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.072,
+            "output": 0.144
+          }
+        },
+        "qwen3.7-plus": {
+          "name": "Qwen3.7 Plus",
+          "release_date": "2026-06-02",
+          "cost": {
+            "input": 0.2208,
+            "output": 0.8808,
+            "cache_read": 0.04416,
+            "cache_write": 0.276,
+            "tiers": [
+              {
+                "input": 0.6608,
+                "output": 2.6408,
+                "cache_read": 0.13216,
+                "cache_write": 0.826,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 0.6608,
+              "output": 2.6408,
+              "cache_read": 0.13216,
+              "cache_write": 0.826
+            }
+          }
+        },
+        "qwen3.5-27b": {
+          "name": "Qwen3.5 27B",
+          "release_date": "2026-02-23",
+          "cost": {
+            "input": 0.08983,
+            "output": 0.718638,
+            "tiers": [
+              {
+                "input": 0.269489,
+                "output": 2.155915,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              }
+            ]
+          }
+        },
+        "qwen4-max": {
+          "name": "Qwen4 Max",
+          "release_date": "2026-11-16",
+          "cost": {
+            "input": 1.497163,
+            "output": 4.491489,
+            "cache_read": 0.074858,
+            "cache_write": 1.871454
+          }
+        },
+        "qwen-mt-plus": {
+          "name": "Qwen-MT Plus",
+          "release_date": "2025-01",
+          "cost": {
+            "input": 0.259,
+            "output": 0.775
+          }
+        },
+        "deepseek-r1-distill-qwen-14b": {
+          "name": "DeepSeek R1 Distill Qwen 14B",
+          "release_date": "2025-01-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.144,
+            "output": 0.431
+          }
+        },
+        "qwen3.8-omni-flash": {
+          "name": "Qwen3.8 Omni Flash",
+          "release_date": "2026-09-17",
+          "cost": {
+            "input": 0.113,
+            "output": 0.382,
+            "cache_read": 0.014
+          }
+        },
+        "qwen3-omni-flash": {
+          "name": "Qwen3-Omni Flash",
+          "release_date": "2025-09-15",
+          "cost": {
+            "input": 0.258,
+            "output": 0.989,
+            "input_audio": 2.265,
+            "output_audio": 8.974
+          }
+        },
+        "deepseek-r1": {
+          "name": "DeepSeek R1",
+          "release_date": "2025-01-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.574,
+            "output": 2.294
+          }
+        },
+        "qwen3.5-plus": {
+          "name": "Qwen3.5 Plus",
+          "release_date": "2026-02-16",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.115,
+            "output": 0.688,
+            "reasoning": 0.688,
+            "tiers": [
+              {
+                "input": 0.287,
+                "output": 1.72,
+                "reasoning": 1.72,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              },
+              {
+                "input": 0.573,
+                "output": 3.44,
+                "reasoning": 3.44,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ]
+          }
+        },
+        "kimi-k3.1-pro": {
+          "name": "Kimi K3.1 Pro",
+          "release_date": "2026-10-23",
+          "cost": {
+            "input": 1.946312,
+            "output": 10.180709,
+            "cache_read": 0.194631
+          }
+        },
+        "deepseek-v4-pro": {
+          "name": "DeepSeek V4 Pro",
+          "release_date": "2026-04-24",
+          "cost": {
+            "input": 1.65,
+            "output": 3.301
+          }
+        },
+        "kimi-k2.5": {
+          "name": "Moonshot Kimi K2.5",
+          "release_date": "2026-01-27",
+          "cost": {
+            "input": 0.574,
+            "output": 3.011,
+            "cache_read": 0.1148,
+            "cache_write": 0.7175
+          }
+        },
+        "glm-5": {
+          "name": "GLM-5",
+          "release_date": "2026-02-11",
+          "cost": {
+            "input": 0.573,
+            "output": 2.58,
+            "tiers": [
+              {
+                "input": 0.86,
+                "output": 3.154,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              }
+            ]
+          }
+        },
+        "qwen3.7-flash": {
+          "name": "Qwen3.7 Flash",
+          "release_date": "2026-07-15",
+          "cost": {
+            "input": 0.02962,
+            "output": 0.1185,
+            "cache_read": 0.005924,
+            "cache_write": 0.03703,
+            "tiers": [
+              {
+                "input": 0.08887,
+                "output": 0.35549,
+                "cache_read": 0.017774,
+                "cache_write": 0.11109,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              },
+              {
+                "input": 0.17774,
+                "output": 0.71098,
+                "cache_read": 0.035548,
+                "cache_write": 0.22218,
+                "tier": {
+                  "type": "context",
+                  "size": 256000
+                }
+              }
+            ]
+          }
+        },
+        "deepseek-v3-1": {
+          "name": "DeepSeek V3.1",
+          "release_date": "2025-01-01",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.574,
+            "output": 1.721
+          }
+        },
+        "qwen3.5-397b-a17b": {
+          "name": "Qwen3.5 397B-A17B",
+          "release_date": "2026-02-16",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.172,
+            "output": 1.032,
+            "reasoning": 1.032,
+            "tiers": [
+              {
+                "input": 0.43,
+                "output": 2.58,
+                "reasoning": 2.58,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              }
+            ]
+          }
+        },
+        "kimi/kimi-k3.1-pro-highspeed": {
+          "name": "Kimi K3.1 Pro Highspeed",
+          "release_date": "2026-10-23",
+          "cost": {
+            "input": 3.895136,
+            "output": 20.374556,
+            "cache_read": 0.194757
+          }
+        },
+        "kimi/kimi-k2.5": {
+          "name": "kimi/kimi-k2.5",
+          "release_date": "2026-01-27",
+          "cost": {
+            "input": 0.6,
+            "output": 3,
+            "cache_read": 0.1
+          }
+        },
+        "siliconflow/deepseek-v3.1-terminus": {
+          "name": "siliconflow/deepseek-v3.1-terminus",
+          "release_date": "2025-09-29",
+          "cost": {
+            "input": 0.27,
+            "output": 1
+          }
+        },
+        "siliconflow/deepseek-r1-0528": {
+          "name": "siliconflow/deepseek-r1-0528",
+          "release_date": "2025-05-28",
+          "cost": {
+            "input": 0.5,
+            "output": 2.18
+          }
+        },
+        "siliconflow/deepseek-v3.2": {
+          "name": "siliconflow/deepseek-v3.2",
+          "release_date": "2025-12-03",
+          "cost": {
+            "input": 0.27,
+            "output": 0.42
+          }
+        },
+        "siliconflow/deepseek-v3-0324": {
+          "name": "siliconflow/deepseek-v3-0324",
+          "release_date": "2024-12-26",
+          "cost": {
+            "input": 0.25,
+            "output": 1
+          }
+        },
+        "ZHIPU/GLM-5.3-Flash": {
+          "name": "GLM-5.3-Flash",
+          "release_date": "2026-08-26",
+          "cost": {
+            "input": 0.11985,
+            "output": 0.419476,
+            "cache_read": 0.034457
+          }
+        },
+        "MiniMax/MiniMax-M2.1": {
+          "name": "MiniMax-M2.1",
+          "release_date": "2025-12-23",
+          "cost": {
+            "input": 0.314607,
+            "output": 1.258428,
+            "cache_read": 0.031461
+          }
+        },
+        "MiniMax/MiniMax-M3": {
+          "name": "MiniMax-M3",
+          "release_date": "2026-06-01",
+          "cost": {
+            "input": 0.314607,
+            "output": 1.258428,
+            "cache_read": 0.062921,
+            "tiers": [
+              {
+                "input": 0.629214,
+                "output": 2.516857,
+                "cache_read": 0.125843,
+                "tier": {
+                  "type": "context",
+                  "size": 512000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 0.629214,
+              "output": 2.516857,
+              "cache_read": 0.125843
+            }
+          }
+        },
+        "MiniMax/MiniMax-M3.1-Flash": {
+          "name": "MiniMax-M3.1-Flash",
+          "release_date": "2026-10-19",
+          "cost": {
+            "input": 0.149813,
+            "output": 0.599252,
+            "cache_read": 0.014981
+          }
+        },
+        "MiniMax/MiniMax-M2.7": {
+          "name": "MiniMax-M2.7",
+          "release_date": "2026-03-18",
+          "cost": {
+            "input": 0.31513,
+            "output": 1.260521,
+            "cache_read": 0.063026
+          }
+        },
+        "antdigital/Ling-3.1-flash": {
+          "name": "Ling 3.1 Flash",
+          "release_date": "2026-09-29",
+          "cost": {
+            "input": 0.075031,
+            "output": 0.225093,
+            "cache_read": 0.015006
+          }
+        },
+        "xiaomi/mimo-v2.6-pro-ultraspeed": {
+          "name": "MiMo-V2.6-Pro-UltraSpeed",
+          "release_date": "2026-09-22",
+          "cost": {
+            "input": 4.494387,
+            "output": 8.988775,
+            "cache_read": 0.037453
+          }
+        },
+        "stepfun/step-3.7-flash": {
+          "name": "Step 3.7 Flash",
+          "release_date": "2026-05-29",
+          "cost": {
+            "input": 0.202247,
+            "output": 1.213485,
+            "cache_read": 0.040449
+          }
+        }
+      }
+    },
+    "minimax": {
+      "name": "MiniMax (minimax.io)",
+      "models": {
+        "MiniMax-M2.1": {
+          "name": "MiniMax-M2.1",
+          "release_date": "2025-12-23",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3,
+            "output": 1.2,
+            "cache_read": 0.03,
+            "cache_write": 0.375
+          }
+        },
+        "MiniMax-M3": {
+          "name": "MiniMax-M3",
+          "release_date": "2026-06-01",
+          "cost": {
+            "input": 0.3,
+            "output": 1.2,
+            "cache_read": 0.06,
+            "tiers": [
+              {
+                "input": 0.6,
+                "output": 2.4,
+                "cache_read": 0.12,
+                "tier": {
+                  "type": "context",
+                  "size": 512000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 0.6,
+              "output": 2.4,
+              "cache_read": 0.12
+            }
+          }
+        },
+        "MiniMax-M2.7-highspeed": {
+          "name": "MiniMax-M2.7-highspeed",
+          "release_date": "2026-03-18",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.6,
+            "output": 2.4,
+            "cache_read": 0.06,
+            "cache_write": 0.375
+          }
+        },
+        "MiniMax-M2.5": {
+          "name": "MiniMax-M2.5",
+          "release_date": "2026-02-12",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3,
+            "output": 1.2,
+            "cache_read": 0.03,
+            "cache_write": 0.375
+          }
+        },
+        "MiniMax-M3.1-Flash": {
+          "name": "MiniMax-M3.1-Flash",
+          "release_date": "2026-10-19",
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "cache_read": 0.015
+          }
+        },
+        "MiniMax-M2.7": {
+          "name": "MiniMax-M2.7",
+          "release_date": "2026-03-18",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3,
+            "output": 1.2,
+            "cache_read": 0.06,
+            "cache_write": 0.375
+          }
+        },
+        "MiniMax-M2.5-highspeed": {
+          "name": "MiniMax-M2.5-highspeed",
+          "release_date": "2026-02-13",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.6,
+            "output": 2.4,
+            "cache_read": 0.03,
+            "cache_write": 0.375
+          }
+        },
+        "MiniMax-M2": {
+          "name": "MiniMax-M2",
+          "release_date": "2025-10-27",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3,
+            "output": 1.2
+          }
+        }
+      }
+    },
+    "minimax-cn": {
+      "name": "MiniMax (minimax.cn)",
+      "models": {
+        "MiniMax-M2.1": {
+          "name": "MiniMax-M2.1",
+          "release_date": "2025-12-23",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3137,
+            "output": 1.2549,
+            "cache_read": 0.0314,
+            "cache_write": 0.3922
+          }
+        },
+        "MiniMax-M3": {
+          "name": "MiniMax-M3",
+          "release_date": "2026-06-01",
+          "cost": {
+            "input": 0.3137,
+            "output": 1.2549,
+            "cache_read": 0.0627,
+            "tiers": [
+              {
+                "input": 0.6275,
+                "output": 2.5098,
+                "cache_read": 0.1255,
+                "tier": {
+                  "type": "context",
+                  "size": 512000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 0.6275,
+              "output": 2.5098,
+              "cache_read": 0.1255
+            }
+          }
+        },
+        "MiniMax-M2.7-highspeed": {
+          "name": "MiniMax-M2.7-highspeed",
+          "release_date": "2026-03-18",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.6275,
+            "output": 2.5098,
+            "cache_read": 0.0627,
+            "cache_write": 0.3922
+          }
+        },
+        "MiniMax-M2.5": {
+          "name": "MiniMax-M2.5",
+          "release_date": "2026-02-12",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3137,
+            "output": 1.2549,
+            "cache_read": 0.0314,
+            "cache_write": 0.3922
+          }
+        },
+        "MiniMax-M3.1-Flash": {
+          "name": "MiniMax-M3.1-Flash",
+          "release_date": "2026-10-19",
+          "cost": {
+            "input": 0.1494,
+            "output": 0.5976,
+            "cache_read": 0.0149
+          }
+        },
+        "MiniMax-M2.7": {
+          "name": "MiniMax-M2.7",
+          "release_date": "2026-03-18",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3137,
+            "output": 1.2549,
+            "cache_read": 0.0627,
+            "cache_write": 0.3922
+          }
+        },
+        "MiniMax-M2.5-highspeed": {
+          "name": "MiniMax-M2.5-highspeed",
+          "release_date": "2026-02-13",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.6275,
+            "output": 2.5098,
+            "cache_read": 0.0314,
+            "cache_write": 0.3922
+          }
+        },
+        "MiniMax-M2": {
+          "name": "MiniMax-M2",
+          "release_date": "2025-10-27",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3137,
+            "output": 1.2549,
+            "cache_read": 0.0314,
+            "cache_write": 0.3922
+          }
+        }
+      }
+    },
+    "xai": {
+      "name": "xAI",
+      "models": {
+        "grok-4.5": {
+          "name": "Grok 4.5",
+          "release_date": "2026-07-08",
+          "cost": {
+            "input": 2,
+            "output": 6,
+            "cache_read": 0.3,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 12,
+                "cache_read": 0.6,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 12,
+              "cache_read": 0.6
+            }
+          }
+        },
+        "grok-4.6": {
+          "name": "Grok 4.6",
+          "release_date": "2026-08-12",
+          "cost": {
+            "input": 2,
+            "output": 6,
+            "cache_read": 0.5,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 12,
+                "cache_read": 1,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 12,
+              "cache_read": 1
+            }
+          }
+        },
+        "grok-4.20-0309-reasoning": {
+          "name": "Grok 4.20 (Reasoning)",
+          "release_date": "2026-03-09",
+          "cost": {
+            "input": 1.25,
+            "output": 2.5,
+            "cache_read": 0.2,
+            "tiers": [
+              {
+                "input": 2.5,
+                "output": 5,
+                "cache_read": 0.4,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 2.5,
+              "output": 5,
+              "cache_read": 0.4
+            }
+          }
+        },
+        "grok-4.3": {
+          "name": "Grok 4.3",
+          "release_date": "2026-04-17",
+          "cost": {
+            "input": 1.25,
+            "output": 2.5,
+            "cache_read": 0.2,
+            "tiers": [
+              {
+                "input": 2.5,
+                "output": 5,
+                "cache_read": 0.4,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 2.5,
+              "output": 5,
+              "cache_read": 0.4
+            }
+          }
+        },
+        "grok-4.20-0309-non-reasoning": {
+          "name": "Grok 4.20 (Non-Reasoning)",
+          "release_date": "2026-03-09",
+          "cost": {
+            "input": 1.25,
+            "output": 2.5,
+            "cache_read": 0.2,
+            "tiers": [
+              {
+                "input": 2.5,
+                "output": 5,
+                "cache_read": 0.4,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 2.5,
+              "output": 5,
+              "cache_read": 0.4
+            }
+          }
+        },
+        "grok-4.20-multi-agent-0309": {
+          "name": "Grok 4.20 Multi-Agent",
+          "release_date": "2026-03-09",
+          "cost": {
+            "input": 1.25,
+            "output": 2.5,
+            "cache_read": 0.2,
+            "tiers": [
+              {
+                "input": 2.5,
+                "output": 5,
+                "cache_read": 0.4,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 2.5,
+              "output": 5,
+              "cache_read": 0.4
+            }
+          }
+        },
+        "grok-4.7": {
+          "name": "Grok 4.7",
+          "release_date": "2026-09-21",
+          "cost": {
+            "input": 2,
+            "output": 6,
+            "cache_read": 0.5,
+            "tiers": [
+              {
+                "input": 4,
+                "output": 12,
+                "cache_read": 1,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 4,
+              "output": 12,
+              "cache_read": 1
+            }
+          }
+        }
+      }
+    },
+    "mistral": {
+      "name": "Mistral",
+      "models": {
+        "magistral-medium-latest": {
+          "name": "Magistral Medium (latest)",
+          "release_date": "2025-03-17",
+          "status": "deprecated",
+          "cost": {
+            "input": 1.5,
+            "output": 7.5,
+            "cache_read": 0.15
+          }
+        },
+        "deepseek-v4-1-flash-1017": {
+          "name": "DeepSeek V4.1 Flash 1017",
+          "release_date": "2026-10-17",
+          "status": "beta",
+          "cost": {
+            "input": 0.3,
+            "output": 1.2,
+            "cache_read": 0.007
+          }
+        },
+        "mistral-medium-latest": {
+          "name": "Mistral Medium (latest)",
+          "release_date": "2026-04-28",
+          "status": "deprecated",
+          "cost": {
+            "input": 1.5,
+            "output": 7.5,
+            "cache_read": 0.15
+          }
+        },
+        "voxtral-small-latest": {
+          "name": "Voxtral Small (latest)",
+          "release_date": "2025-07-15",
+          "cost": {
+            "input": 0.1,
+            "output": 0.3
+          }
+        },
+        "ministral-3b-latest": {
+          "name": "Ministral 3 3B (latest)",
+          "release_date": "2025-12-02",
+          "cost": {
+            "input": 0.1,
+            "output": 0.1,
+            "cache_read": 0.01
+          }
+        },
+        "voxtral-small-2507": {
+          "name": "Voxtral Small",
+          "release_date": "2025-07-15",
+          "cost": {
+            "input": 0.1,
+            "output": 0.3
+          }
+        },
+        "zai-glm-5-3-flash": {
+          "name": "GLM-5.3-Flash",
+          "release_date": "2026-08-26",
+          "cost": {
+            "input": 0.15,
+            "output": 0.5,
+            "cache_read": 0.03
+          }
+        },
+        "ministral-14b-2512": {
+          "name": "Ministral 3 14B",
+          "release_date": "2025-12-02",
+          "cost": {
+            "input": 0.2,
+            "output": 0.2,
+            "cache_read": 0.02
+          }
+        },
+        "codestral-2508": {
+          "name": "Codestral 25.08",
+          "release_date": "2025-07-30",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3,
+            "output": 0.9,
+            "cache_read": 0.03
+          }
+        },
+        "ministral-3b-2512": {
+          "name": "Ministral 3 3B",
+          "release_date": "2025-12-02",
+          "cost": {
+            "input": 0.1,
+            "output": 0.1,
+            "cache_read": 0.01
+          }
+        },
+        "mistral-medium-2604": {
+          "name": "Mistral Medium 3.5",
+          "release_date": "2026-04-28",
+          "status": "deprecated",
+          "cost": {
+            "input": 1.5,
+            "output": 7.5,
+            "cache_read": 0.15
+          }
+        },
+        "mistral-small-latest": {
+          "name": "Mistral Small (latest)",
+          "release_date": "2026-03-16",
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "cache_read": 0.015
+          }
+        },
+        "ministral-8b-latest": {
+          "name": "Ministral 3 8B (latest)",
+          "release_date": "2025-12-02",
+          "cost": {
+            "input": 0.15,
+            "output": 0.15,
+            "cache_read": 0.015
+          }
+        },
+        "codestral-latest": {
+          "name": "Codestral (latest)",
+          "release_date": "2024-05-29",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.3,
+            "output": 0.9,
+            "cache_read": 0.03
+          }
+        },
+        "mistral-small-2603": {
+          "name": "Mistral Small 4",
+          "release_date": "2026-03-16",
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "cache_read": 0.015
+          }
+        },
+        "mistral-embed": {
+          "name": "Mistral Embed",
+          "release_date": "2023-12-11",
+          "cost": {
+            "input": 0.1,
+            "output": 0,
+            "cache_read": 0.01
+          }
+        },
+        "mistral-large-4": {
+          "name": "Mistral Large 4",
+          "release_date": "2026-10-05",
+          "cost": {
+            "input": 0.7,
+            "output": 2.1,
+            "cache_read": 0.07
+          }
+        },
+        "mistral-large-latest": {
+          "name": "Mistral Large (latest)",
+          "release_date": "2026-10-05",
+          "cost": {
+            "input": 0.7,
+            "output": 2.1,
+            "cache_read": 0.07
+          }
+        },
+        "mistral-large-2512": {
+          "name": "Mistral Large 3",
+          "release_date": "2025-12-02",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.5,
+            "output": 1.5,
+            "cache_read": 0.05
+          }
+        },
+        "zai-glm-5-3": {
+          "name": "GLM-5.3",
+          "release_date": "2026-08-14",
+          "cost": {
+            "input": 1.4,
+            "output": 4.4,
+            "cache_read": 0.14
+          }
+        },
+        "ministral-8b-2512": {
+          "name": "Ministral 3 8B",
+          "release_date": "2025-12-02",
+          "cost": {
+            "input": 0.15,
+            "output": 0.15,
+            "cache_read": 0.015
+          }
+        },
+        "ministral-14b-latest": {
+          "name": "Ministral 3 14B (latest)",
+          "release_date": "2025-12-02",
+          "cost": {
+            "input": 0.2,
+            "output": 0.2,
+            "cache_read": 0.02
+          }
+        }
+      }
+    },
+    "stepfun": {
+      "name": "StepFun (China)",
+      "models": {
+        "step-3.5-flash-2603": {
+          "name": "Step 3.5 Flash 2603",
+          "release_date": "2026-04-02",
+          "cost": {
+            "input": 0.10461,
+            "output": 0.31384,
+            "cache_read": 0.02092
+          }
+        },
+        "step-5": {
+          "name": "Step 5",
+          "release_date": "2026-11-30",
+          "cost": {
+            "input": 1.05043,
+            "output": 3.00124,
+            "cache_read": 0.10504
+          }
+        },
+        "step-3.7-flash": {
+          "name": "Step 3.7 Flash",
+          "release_date": "2026-05-29",
+          "cost": {
+            "input": 0.20175,
+            "output": 1.21052,
+            "cache_read": 0.04035
+          }
+        },
+        "step-1o-turbo-vision": {
+          "name": "Step-1o Turbo Vision",
+          "release_date": "2025-01-21",
+          "cost": {
+            "input": 0.37429,
+            "output": 1.1977,
+            "cache_read": 0.074858
+          }
+        },
+        "stepaudio-2.5-chat": {
+          "name": "StepAudio 2.5 Chat",
+          "release_date": "2026-05-09",
+          "cost": {
+            "input": 1.9463,
+            "output": 4.7909,
+            "cache_read": 0.44915
+          }
+        },
+        "step-3.5-flash": {
+          "name": "Step 3.5 Flash",
+          "release_date": "2026-01-29",
+          "cost": {
+            "input": 0.10461,
+            "output": 0.31384,
+            "cache_read": 0.02092
+          }
+        },
+        "step-5-preview": {
+          "name": "Step 5 Preview",
+          "release_date": "2026-09-16",
+          "cost": {
+            "input": 1.04613,
+            "output": 2.98895,
+            "cache_read": 0.10461
+          }
+        }
+      }
+    },
+    "stepfun-ai": {
+      "name": "StepFun (Global)",
+      "models": {
+        "step-3.5-flash-2603": {
+          "name": "Step 3.5 Flash 2603",
+          "release_date": "2026-04-02",
+          "cost": {
+            "input": 0.1,
+            "output": 0.3,
+            "cache_read": 0.02
+          }
+        },
+        "step-5": {
+          "name": "Step 5",
+          "release_date": "2026-11-30",
+          "cost": {
+            "input": 1,
+            "output": 2.7,
+            "cache_read": 0.1
+          }
+        },
+        "step-3.7-flash": {
+          "name": "Step 3.7 Flash",
+          "release_date": "2026-05-29",
+          "cost": {
+            "input": 0.2,
+            "output": 1.15,
+            "cache_read": 0.04
+          }
+        },
+        "step-1o-turbo-vision": {
+          "name": "Step-1o Turbo Vision",
+          "release_date": "2025-01-21",
+          "cost": {
+            "input": 0.36,
+            "output": 1.15,
+            "cache_read": 0.07
+          }
+        },
+        "stepaudio-2.5-chat": {
+          "name": "StepAudio 2.5 Chat",
+          "release_date": "2026-05-09",
+          "cost": {
+            "input": 1.5,
+            "output": 3.5,
+            "cache_read": 0.3
+          }
+        },
+        "step-3.5-flash": {
+          "name": "Step 3.5 Flash",
+          "release_date": "2026-01-29",
+          "cost": {
+            "input": 0.1,
+            "output": 0.3,
+            "cache_read": 0.02
+          }
+        },
+        "step-5-preview": {
+          "name": "Step 5 Preview",
+          "release_date": "2026-09-16",
+          "cost": {
+            "input": 1,
+            "output": 2.7,
+            "cache_read": 0.1
+          }
+        }
+      }
+    },
+    "xiaomi": {
+      "name": "Xiaomi",
+      "models": {
+        "mimo-v2.6-pro": {
+          "name": "MiMo-V2.6-Pro",
+          "release_date": "2026-09-22",
+          "cost": {
+            "input": 0.435,
+            "output": 0.87,
+            "cache_read": 0.0036
+          }
+        },
+        "mimo-v2.6-pro-ultraspeed": {
+          "name": "MiMo-V2.6-Pro-UltraSpeed",
+          "release_date": "2026-09-22",
+          "cost": {
+            "input": 4.35,
+            "output": 8.7,
+            "cache_read": 0.036
+          }
+        },
+        "mimo-v2.6-flash": {
+          "name": "MiMo-V2.6-Flash",
+          "release_date": "2026-09-22",
+          "cost": {
+            "input": 0.14,
+            "output": 0.28,
+            "cache_read": 0.0028
+          }
+        }
+      }
+    },
+    "volcengine": {
+      "name": "Volcengine Ark",
+      "models": {
+        "doubao-seed-2-0-lite-260428": {
+          "name": "Seed 2.0 Lite",
+          "release_date": "2026-02-14",
+          "cost": {
+            "input": 0.08906,
+            "output": 0.53436,
+            "cache_read": 0.01781,
+            "input_audio": 1.3359,
+            "tiers": [
+              {
+                "input": 0.13359,
+                "output": 0.80154,
+                "cache_read": 0.02672,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              },
+              {
+                "input": 0.26718,
+                "output": 1.60308,
+                "cache_read": 0.05344,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              }
+            ]
+          }
+        },
+        "deepseek-v4-1-flash-economy-261017": {
+          "name": "DeepSeek V4.1 Flash 1017 Economy",
+          "release_date": "2026-10-17",
+          "cost": {
+            "input": 0.11977,
+            "output": 0.47909,
+            "cache_read": 0.0024
+          }
+        },
+        "deepseek-v4-flash-ga-260731": {
+          "name": "DeepSeek V4 Flash 0731",
+          "release_date": "2026-07-31",
+          "cost": {
+            "input": 0.4453,
+            "output": 1.3359,
+            "cache_read": 0.01484
+          }
+        },
+        "deepseek-v4-1-flash-261017": {
+          "name": "DeepSeek V4.1 Flash 1017",
+          "release_date": "2026-10-17",
+          "cost": {
+            "input": 0.14972,
+            "output": 0.59886,
+            "cache_read": 0.00299
+          }
+        },
+        "glm-5-2-260617": {
+          "name": "GLM-5.2",
+          "release_date": "2026-06-13",
+          "cost": {
+            "input": 1.18747,
+            "output": 4.15615,
+            "cache_read": 0.29687
+          }
+        },
+        "kimi-k3-1-pro-261024": {
+          "name": "Kimi K3.1 Pro",
+          "release_date": "2026-10-23",
+          "cost": {
+            "input": 1.94631,
+            "output": 10.18071,
+            "cache_read": 0.19463
+          }
+        },
+        "doubao-seed-character-260628": {
+          "name": "Seed Character",
+          "release_date": "2026-06-23",
+          "cost": {
+            "input": 0.11875,
+            "output": 0.29687,
+            "cache_read": 0.02375,
+            "tiers": [
+              {
+                "input": 0.17812,
+                "output": 0.8906,
+                "cache_read": 0.02375,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              }
+            ]
+          }
+        },
+        "doubao-seed-2-0-pro-260215": {
+          "name": "Seed 2.0 Pro",
+          "release_date": "2026-02-14",
+          "status": "deprecated",
+          "cost": {
+            "input": 0.47499,
+            "output": 2.37494,
+            "cache_read": 0.095,
+            "tiers": [
+              {
+                "input": 0.71248,
+                "output": 3.56241,
+                "cache_read": 0.1425,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              },
+              {
+                "input": 1.42496,
+                "output": 7.12482,
+                "cache_read": 0.28499,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              }
+            ]
+          }
+        },
+        "doubao-seed-evolving": {
+          "name": "Seed Evolving",
+          "release_date": "2026-06-23",
+          "cost": {
+            "input": 0.8906,
+            "output": 4.45301,
+            "cache_read": 0.17812
+          }
+        },
+        "deepseek-v4-pro-ga-260813": {
+          "name": "DeepSeek V4 Pro 0813",
+          "release_date": "2026-08-13",
+          "cost": {
+            "input": 1.3359,
+            "output": 4.00771,
+            "cache_read": 0.04453
+          }
+        },
+        "doubao-seed-2-1-pro-260628": {
+          "name": "Seed 2.1 Pro",
+          "release_date": "2026-06-23",
+          "cost": {
+            "input": 0.8906,
+            "output": 4.45301,
+            "cache_read": 0.17812
+          }
+        },
+        "deepseek-v4-1-flash-260910": {
+          "name": "DeepSeek V4.1 Flash",
+          "release_date": "2026-09-10",
+          "cost": {
+            "input": 0.14972,
+            "output": 0.59886,
+            "cache_read": 0.00299
+          }
+        },
+        "doubao-seed-translation-250915": {
+          "name": "Seed Translation",
+          "release_date": "2025-09-15",
+          "cost": {
+            "input": 0.17989,
+            "output": 0.53966
+          }
+        },
+        "doubao-seed-2-1-turbo-260628": {
+          "name": "Seed 2.1 Turbo",
+          "release_date": "2026-06-23",
+          "cost": {
+            "input": 0.4453,
+            "output": 2.22651,
+            "cache_read": 0.08906
+          }
+        },
+        "doubao-seed-2-1-pro-260915": {
+          "name": "Seed 2.1 Pro",
+          "release_date": "2026-06-23",
+          "cost": {
+            "input": 0.8983,
+            "output": 4.49149,
+            "cache_read": 0.17966
+          }
+        },
+        "glm-5-3-flash-260828": {
+          "name": "GLM-5.3-Flash",
+          "release_date": "2026-08-26",
+          "cost": {
+            "input": 0.11875,
+            "output": 0.41563,
+            "cache_read": 0.03414
+          }
+        },
+        "doubao-seed-2-0-mini-260428": {
+          "name": "Seed 2.0 Mini",
+          "release_date": "2026-02-14",
+          "cost": {
+            "input": 0.02969,
+            "output": 0.29687,
+            "cache_read": 0.00594,
+            "input_audio": 0.4453,
+            "tiers": [
+              {
+                "input": 0.05937,
+                "output": 0.59374,
+                "cache_read": 0.01187,
+                "tier": {
+                  "type": "context",
+                  "size": 32000
+                }
+              },
+              {
+                "input": 0.11875,
+                "output": 1.18747,
+                "cache_read": 0.02375,
+                "tier": {
+                  "type": "context",
+                  "size": 128000
+                }
+              }
+            ]
+          }
+        },
+        "doubao-seed-2-1-lite-260915": {
+          "name": "Seed 2.1 Lite",
+          "release_date": "2026-09-15",
+          "cost": {
+            "input": 0.11977,
+            "output": 0.40423,
+            "cache_read": 0.02395,
+            "input_audio": 1.7966
+          }
+        }
+      }
+    },
+    "meta": {
+      "name": "Meta",
+      "models": {
+        "muse-wonder-1.0": {
+          "name": "Muse Wonder",
+          "release_date": "2026-10-12",
+          "status": "beta",
+          "cost": {
+            "input": 4,
+            "output": 20,
+            "cache_read": 0.2
+          }
+        },
+        "muse-spark-1.2": {
+          "name": "Muse Spark 1.2",
+          "release_date": "2026-08-05",
+          "cost": {
+            "input": 1.25,
+            "output": 4.25,
+            "cache_read": 0.15
+          }
+        },
+        "muse-spark-1.2-contributor": {
+          "name": "Muse Spark 1.2 Contributor",
+          "release_date": "2026-08-05",
+          "cost": {
+            "input": 0.1,
+            "output": 0.2,
+            "cache_read": 0.002
+          }
+        },
+        "muse-spark-1.3": {
+          "name": "Muse Spark 1.3",
+          "release_date": "2026-09-02",
+          "cost": {
+            "input": 1.25,
+            "output": 4.25,
+            "cache_read": 0.15
+          }
+        },
+        "muse-spark-1.1": {
+          "name": "Muse Spark 1.1",
+          "release_date": "2026-04-08",
+          "cost": {
+            "input": 1.25,
+            "output": 4.25,
+            "cache_read": 0.15
+          }
+        },
+        "muse-ember-1.0": {
+          "name": "Muse Ember",
+          "release_date": "2026-11-09",
+          "cost": {
+            "input": 0.1,
+            "output": 0.5,
+            "cache_read": 0.004,
+            "tiers": [
+              {
+                "input": 0.3,
+                "output": 1.5,
+                "cache_read": 0.012,
+                "tier": {
+                  "type": "context",
+                  "size": 200000
+                }
+              }
+            ],
+            "context_over_200k": {
+              "input": 0.3,
+              "output": 1.5,
+              "cache_read": 0.012
+            }
+          }
+        },
+        "muse-spark-1.3-contributor": {
+          "name": "Muse Spark 1.3 Contributor",
+          "release_date": "2026-09-02",
+          "cost": {
+            "input": 0.1,
+            "output": 0.2,
+            "cache_read": 0.002
+          }
+        }
+      }
+    },
+    "cohere": {
+      "name": "Cohere",
+      "models": {
+        "north-mini-code-1.0": {
+          "name": "North Mini Code",
+          "release_date": "2026-06-09",
+          "cost": {
+            "input": 0,
+            "output": 0
+          }
+        },
+        "command-a-plus-05-2026": {
+          "name": "Command A Plus",
+          "release_date": "2026-05-20",
+          "cost": {
+            "input": 0,
+            "output": 0
+          }
+        },
+        "north-small-translate-1.0": {
+          "name": "North Small Translate",
+          "release_date": "2026-09-09",
+          "cost": {
+            "input": 0,
+            "output": 0
+          }
+        },
+        "command-r7b-arabic-02-2025": {
+          "name": "Command R7B Arabic",
+          "release_date": "2025-02-27",
+          "cost": {
+            "input": 0.0375,
+            "output": 0.15
+          }
+        },
+        "command-r-plus-08-2024": {
+          "name": "Command R+",
+          "release_date": "2024-08-30",
+          "cost": {
+            "input": 2.5,
+            "output": 10
+          }
+        },
+        "north-small-translate-09-2026": {
+          "name": "North Small Translate",
+          "release_date": "2026-09-09",
+          "cost": {
+            "input": 0,
+            "output": 0
+          }
+        },
+        "north-mini-code-1-0": {
+          "name": "North Mini Code",
+          "release_date": "2026-06-09",
+          "cost": {
+            "input": 0,
+            "output": 0
+          }
+        },
+        "command-r7b-12-2024": {
+          "name": "Command R7B",
+          "release_date": "2024-12-13",
+          "cost": {
+            "input": 0.0375,
+            "output": 0.15
+          }
+        },
+        "command-a-vision-07-2025": {
+          "name": "Command A Vision",
+          "release_date": "2025-07-31",
+          "cost": {
+            "input": 2.5,
+            "output": 10
+          }
+        },
+        "command-r-08-2024": {
+          "name": "Command R",
+          "release_date": "2024-08-30",
+          "cost": {
+            "input": 0.15,
+            "output": 0.6
+          }
+        },
+        "command-a-03-2025": {
+          "name": "Command A",
+          "release_date": "2025-03-13",
+          "cost": {
+            "input": 2.5,
+            "output": 10
+          }
+        },
+        "command-a-reasoning-08-2025": {
+          "name": "Command A Reasoning",
+          "release_date": "2025-08-21",
+          "cost": {
+            "input": 2.5,
+            "output": 10
+          }
+        },
+        "command-a-translate-08-2025": {
+          "name": "Command A Translate",
+          "release_date": "2025-08-28",
+          "cost": {
+            "input": 2.5,
+            "output": 10
+          }
+        },
+        "c4ai-aya-expanse-32b": {
+          "name": "Aya Expanse 32B",
+          "release_date": "2024-10-24",
+          "cost": {
+            "input": 0.5,
+            "output": 1.5
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,6 +2,10 @@
 
 **适用条件（守卫）**：以下约定仅当当前项目根目录存在 `kanban/` 目录时适用。若不存在 `kanban/` 目录，表示该项目未使用线程看板，Agent MUST NOT 执行任何看板相关动作，也 MUST NOT 主动创建 `kanban/` 结构（`kanban/` 结构由看板服务在写操作时惰性补齐）。操作手册见 `kanban/README.md`。OpenSpec 是线程的可选路径：小需求可直接记入卷宗；是否创建 change 由用户决定，Agent 不得默认路由进 OpenSpec。
 
+## 服务接口地址
+
+需要直接调用看板服务接口时，基址为 `http://127.0.0.1:<port>`；`<port>` 取环境变量 `AGENT_KANBAN_PORT`，未设置时为 `4731`，不得猜测或枚举其他端口。首次调用业务接口前，先请求 `GET <基址>/api/health`；仅当响应包含 `ok: true` 且 `name: "kanban-viewer"` 时继续，否则按服务不可达或端口被其他程序占用处理并报告，不得向未验证地址发送写请求。
+
 ## 字段识别与类型约束
 
 项目以 `kanban/thread.schema.json` 的有序字段列表描述卷宗；文件缺失时使用内置默认结构，存在但非法时报告错误，不得猜测或静默替换。核心 key 为 `status`、`goal`、`completed`、`decisions`、`changes`、`dependencies`，显示 label 可配置。`status` 是 H2 外的 `status: 值` 行；其余字段按唯一的 `<!-- kanban:field=<key> -->`、当前 label、核心旧默认 label 的顺序识别。重复、冲突或未知标记不得猜测写入目标；schema 外小节保留原文。

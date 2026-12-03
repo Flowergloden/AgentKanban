@@ -76,6 +76,7 @@ test('standalone mjs reader works from a spaced Unicode plugin path without embe
   assert.doesNotMatch(prompt, /read-context\.(?:sh|cmd|ps1)|const fs = require|function locate\(/);
   assert.match(prompt, /不得把脚本正文读入上下文/);
   assert.match(prompt, /不得为减少调用次数而读取整棵依赖闭包或全部文件引用/);
+  assert.doesNotMatch(prompt, /kanban\/README\.md/);
 
   const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-fixed-reader-'));
   t.after(() => rm(root, { recursive: true, force: true }));

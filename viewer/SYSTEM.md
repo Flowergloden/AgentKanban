@@ -1,6 +1,6 @@
 # 线程看板（kanban/）常驻约定
 
-**适用条件（守卫）**：以下约定仅当当前项目根目录存在 `kanban/` 目录时适用。若不存在 `kanban/` 目录，表示该项目未使用线程看板，Agent MUST NOT 执行任何看板相关动作，也 MUST NOT 主动创建 `kanban/` 结构（`kanban/` 结构由看板服务在写操作时惰性补齐）。操作手册见 `kanban/README.md`。OpenSpec 是线程的可选路径：小需求可直接记入卷宗；是否创建 change 由用户决定，Agent 不得默认路由进 OpenSpec。
+**适用条件（守卫）**：以下约定仅当当前项目根目录存在 `kanban/` 目录时适用。若不存在 `kanban/` 目录，表示该项目未使用线程看板，Agent MUST NOT 执行任何看板相关动作，也 MUST NOT 主动创建 `kanban/` 结构（`kanban/` 结构由看板服务在写操作时惰性补齐）。OpenSpec 是线程的可选路径：小需求可直接记入卷宗；是否创建 change 由用户决定，Agent 不得默认路由进 OpenSpec。
 
 ## 服务接口地址
 

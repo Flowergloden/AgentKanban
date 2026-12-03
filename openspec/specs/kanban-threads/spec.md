@@ -60,12 +60,17 @@
 
 ### Requirement: 线程生命周期与当前指针
 
-线程 SHALL 具有四个状态：`立项`、`规划`、`实现`、`完成`。状态流转 SHALL 由用户通过编辑卷宗中的 `status` 字段手动完成。系统 SHALL 通过 `kanban/current` 文件记录当前活跃线程的标识；该文件为空或不存在时，表示无活跃线程。
+线程 SHALL 具有四个状态：`立项`、`规划`、`实现`、`完成`。状态流转 SHALL 由用户通过编辑卷宗中的 `status` 字段手动完成。系统 SHALL 通过 `kanban/current` 文件记录当前活跃线程的完整目录名或纯四位序号；纯序号 SHALL 唯一匹配 `kanban/threads/NNNN-*` 中的一个目录，重复匹配 SHALL 报告冲突而非任选。该文件为空或不存在时，表示无活跃线程。
 
 #### Scenario: 用户激活线程
 
-- **WHEN** 用户将某线程的标识写入 `kanban/current`
+- **WHEN** 用户将某线程的完整目录名或纯四位序号写入 `kanban/current`
 - **THEN** 此后的会话将该线程视为当前活跃线程
+
+#### Scenario: 纯序号匹配多个线程目录
+
+- **WHEN** `kanban/current` 中的纯四位序号匹配多个 `NNNN-*` 目录
+- **THEN** 系统与 Agent 报告冲突，不任选一个作为活跃线程
 
 #### Scenario: 用户流转状态
 
@@ -74,7 +79,7 @@
 
 ### Requirement: Agent 会话启动时读取当前线程
 
-当 `kanban/current` 指向某条线程时，Agent SHALL 在会话开始阶段读取该线程的卷宗，向用户复述其对当前状态的理解。默认不请求确认，复述后即可按用户当前需求继续工作；仅当用户当前需求与线程内容存在显著分歧，且按当前需求继续可能造成严重后果时，Agent SHALL 请求用户确认或纠正，并尽可能通过 QA（结构化提问工具）提出。若活跃线程的 slug 精确命中保留标记值 `unnamed-pending`，Agent SHALL 在校准复述前自动完成命名。命名 MUST NOT 询问用户，且仅对当前活跃线程执行；命名结果 SHALL 在校准复述中一并报告。Agent SHALL 通过核心字段 key 及其当前文档映射识别目标、状态和依赖，不依赖可配置的显示 label。校准复述 SHALL 携带核心 `dependencies` 的直接依赖清单；相关元数据 SHALL 在消费时现取现拼，MUST NOT 复制进依赖方卷宗。推进线程期间 SHALL 按相关性渐进式展开依赖，MUST NOT 无条件加载整棵依赖闭包。
+当 `kanban/current` 指向某条线程时，Agent SHALL 使用随插件分发的独立读取脚本，在会话开始阶段用一次工具调用读取指针及对应卷宗，向用户复述其对当前状态的理解。脚本 SHALL 以独立 mjs 文件随插件分发并支持批量读取其他线程与文件引用；`SYSTEM.md` 仅保留 Node 调用方式，MUST NOT 嵌入脚本正文。多个已确定需要的目标可合并目标定位、必要校验与正文读取，但 MUST NOT 为减少调用次数而读取无关目标。默认不请求确认，复述后即可按用户当前需求继续工作；仅当用户当前需求与线程内容存在显著分歧，且按当前需求继续可能造成严重后果时，Agent SHALL 请求用户确认或纠正，并尽可能通过 QA（结构化提问工具）提出。若活跃线程的 slug 精确命中保留标记值 `unnamed-pending`，Agent SHALL 在校准复述前自动完成命名。命名 MUST NOT 询问用户，且仅对当前活跃线程执行；命名结果 SHALL 在校准复述中一并报告。Agent SHALL 通过核心字段 key 及其当前文档映射识别目标、状态和依赖，不依赖可配置的显示 label。校准复述 SHALL 携带核心 `dependencies` 的直接依赖清单；相关元数据 SHALL 在消费时现取现拼，MUST NOT 复制进依赖方卷宗。推进线程期间 SHALL 按相关性渐进式展开依赖，MUST NOT 无条件加载整棵依赖闭包。
 
 #### Scenario: 存在活跃线程
 

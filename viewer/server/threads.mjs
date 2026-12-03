@@ -112,11 +112,24 @@ async function checkedWrite(root, file, content) {
 }
 
 async function readActiveId(root) {
+  let pointer;
   try {
-    return (await fs.readFile(path.join(kanbanDir(root), 'current'), 'utf8')).trim();
+    pointer = (await fs.readFile(path.join(kanbanDir(root), 'current'), 'utf8')).trim();
   } catch {
     return '';
   }
+  if (!/^\d{4}$/.test(pointer)) return pointer;
+  let entries;
+  try {
+    entries = await fs.readdir(threadsDir(root), { withFileTypes: true });
+  } catch {
+    return pointer;
+  }
+  const matches = entries.filter((entry) => entry.isDirectory() && entry.name.startsWith(`${pointer}-`));
+  if (matches.length > 1) {
+    throw new ThreadError('conflict', `活跃线程序号 ${pointer} 匹配多个目录：${matches.map((entry) => entry.name).join('、')}`);
+  }
+  return matches.length === 1 ? matches[0].name : pointer;
 }
 
 export function parseThread(text, schema = defaultSchema()) {
@@ -402,6 +415,7 @@ export async function rename(root, id, newSlug) {
       throw new ThreadError('conflict', `slug 已被占用：${newSlug}（${entry.name}）`);
     }
   }
+  const activeId = await readActiveId(root);
   // 先改目录后写 current，保证 current 不会短暂指向缺失目录
   const newDir = path.join(threadsDir(root), newId);
   const file = path.join(dir, 'thread.md');
@@ -425,7 +439,6 @@ export async function rename(root, id, newSlug) {
   } else {
     await fs.rename(dir, newDir);
   }
-  const activeId = await readActiveId(root);
   if (activeId === id) {
     await ensureLayout(root);
     await checkedWrite(root, path.join(kanbanDir(root), 'current'), newId);
@@ -440,6 +453,7 @@ export async function remove(root, id) {
   if (!stat || !stat.isDirectory()) {
     throw new ThreadError('thread-missing', `线程不存在：${id}`);
   }
+  const activeId = await readActiveId(root);
   if (vcs.getCached(root) === 'p4') {
     // fstat 三态门控：已入 depot 用 p4 delete（open-for-edit 时 p4 delete 为静默 no-op，实测 1.4，故先 revert）；
     // open-for-add 先 revert 撤销 add 记录再普通删除；未托管纯文件删除
@@ -463,7 +477,6 @@ export async function remove(root, id) {
     if (err.code === 'ENOENT') throw new ThreadError('thread-missing', `线程不存在：${id}`);
     throw err;
   }
-  const activeId = await readActiveId(root);
   if (activeId === id) {
     await ensureLayout(root);
     await checkedWrite(root, path.join(kanbanDir(root), 'current'), '');
@@ -490,4 +503,4 @@ export async function setActive(root, id) {
   return { ok: true };
 }
 
-export { ThreadError, VALID_STATUSES, fingerprint };
+export { ThreadError, VALID_STATUSES, fingerprint, readActiveId as resolveActiveId };

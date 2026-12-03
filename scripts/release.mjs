@@ -21,7 +21,8 @@ const web = [
   'vendor/LICENSE.codemirror.txt',
 ].map((name) => `web/${name}`);
 const skills = ['kanban-open', 'kanban-service', 'kanban-compress'].map((name) => `skills/${name}/SKILL.md`);
-const shared = ['SYSTEM.md', 'service.json', ...server, ...web, ...skills];
+const readers = ['scripts/read-context.mjs'];
+const shared = ['SYSTEM.md', 'service.json', ...server, ...web, ...skills, ...readers];
 const hosts = ['kimi', 'codex', 'claude'];
 const manifestFor = { kimi: 'kimi.plugin.json', codex: '.codex-plugin/plugin.json', claude: '.claude-plugin/plugin.json' };
 const systemPromptLimit = 10_000;

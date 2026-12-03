@@ -192,9 +192,10 @@ function statusOfThreadError(err) {
 async function queryActiveThread(root) {
   let threadId = '';
   try {
-    threadId = (await fs.readFile(path.join(root, 'kanban', 'current'), 'utf8')).trim();
-  } catch {
-    return { status: 'no-active-thread' };
+    threadId = await threads.resolveActiveId(root);
+  } catch (err) {
+    if (err.code === 'conflict') return { status: 'thread-conflict', error: err.message };
+    throw err;
   }
   if (!threadId) return { status: 'no-active-thread' };
   try {

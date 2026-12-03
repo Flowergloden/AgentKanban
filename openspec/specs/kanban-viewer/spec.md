@@ -144,12 +144,17 @@
 
 ### Requirement: active thread 查询接口
 
-服务 SHALL 提供按项目根路径查询 active thread 的接口：读取该项目的 `kanban/current` 获得活跃线程标识，并返回对应 `kanban/threads/<标识>/thread.md` 的完整原文。无活跃线程或数据缺失时 SHALL 返回明确的状态标识而非异常。
+服务 SHALL 提供按项目根路径查询 active thread 的接口：读取该项目的 `kanban/current` 获得活跃线程标识，并返回对应 `kanban/threads/<标识>/thread.md` 的完整原文。标识可以是完整目录名或纯四位序号；纯序号 SHALL 解析为唯一匹配目录，重复匹配 SHALL 返回明确冲突状态。无活跃线程或数据缺失时 SHALL 返回明确的状态标识而非异常。
 
 #### Scenario: 查询到活跃线程
 
-- **WHEN** 项目 P 的 `kanban/current` 指向存在的线程目录
-- **THEN** 接口返回该线程的标识与 `thread.md` 原文，原文内容一字不改
+- **WHEN** 项目 P 的 `kanban/current` 通过完整目录名或唯一纯四位序号指向存在的线程目录
+- **THEN** 接口返回解析后的完整线程标识与 `thread.md` 原文，原文内容一字不改
+
+#### Scenario: 活跃序号重复匹配
+
+- **WHEN** 项目 P 的 `kanban/current` 中纯四位序号匹配多个线程目录
+- **THEN** 接口返回明确的冲突状态与匹配信息，不任选目录读取
 
 #### Scenario: 无活跃线程
 

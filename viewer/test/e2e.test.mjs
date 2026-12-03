@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,6 +82,18 @@ test('end-to-end: discover -> confirm/ignore -> explicit OpenKanban -> init -> d
     const afterInit = await (await fetch(`${url}/api/threads?root=${encodeURIComponent(canon(rootA))}`)).json();
     assert.equal(afterInit.layout, true);
     assert.equal(findProject(await list(), rootA).vcs.type, null);
+
+    const created = await (await post('/api/threads', { root: rootA, title: 'Active', slug: 'active' })).json();
+    const activeFile = path.join(rootA, 'kanban', 'threads', created.id, 'thread.md');
+    const markdown = await readFile(activeFile, 'utf8');
+    await writeFile(path.join(rootA, 'kanban', 'current'), '0001');
+    const active = await (await fetch(`${url}/api/active-thread?root=${encodeURIComponent(canon(rootA))}`)).json();
+    assert.deepEqual(active, { status: 'ok', threadId: created.id, markdown });
+    await mkdir(path.join(rootA, 'kanban', 'threads', '0001-duplicate'));
+    const conflict = await (await fetch(`${url}/api/active-thread?root=${encodeURIComponent(canon(rootA))}`)).json();
+    assert.equal(conflict.status, 'thread-conflict');
+    assert.match(conflict.error, /0001-active、0001-duplicate|0001-duplicate、0001-active/);
+    await rm(path.join(rootA, 'kanban', 'threads', '0001-duplicate'), { recursive: true });
 
     // 5) 删除与再发现：注册记录消失、再次活动只回到待确认
     assert.equal((await del({ root: rootA })).status, 200);

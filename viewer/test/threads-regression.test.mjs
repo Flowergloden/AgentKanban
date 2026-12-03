@@ -85,9 +85,10 @@ test('standalone mjs reader works from a spaced Unicode plugin path without embe
   await writeFile(path.join(root, 'kanban', 'current'), '0001');
   await mkdir(path.join(root, 'docs'));
   await writeFile(path.join(root, 'docs', 'a 文件.txt'), '文件正文');
-  const scripts = path.join(root, '插件 空间');
-  await cp(new URL('../scripts', import.meta.url), scripts, { recursive: true });
-  const script = path.join(scripts, 'read-context.mjs');
+  const plugin = path.join(root, '插件 空间');
+  await cp(new URL('../scripts', import.meta.url), path.join(plugin, 'scripts'), { recursive: true });
+  await cp(new URL('../server', import.meta.url), path.join(plugin, 'server'), { recursive: true });
+  const script = path.join(plugin, 'scripts', 'read-context.mjs');
   const run = (mode, ...args) => spawnSync(process.execPath, [script, mode, ...args], { cwd: root, encoding: 'utf8' });
 
   const active = run('active');
@@ -111,4 +112,36 @@ test('standalone mjs reader works from a spaced Unicode plugin path without embe
   const conflict = run('active');
   assert.equal(conflict.status, 1);
   assert.match(conflict.stderr, /匹配 2 个目录/);
+});
+
+test('reader and manual init refresh legacy thread comments before use', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-thread-init-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await threads.ensureLayout(root);
+  const { id } = await threads.create(root, 'Legacy', 'legacy', '旧目标');
+  const file = path.join(root, 'kanban', 'threads', id, 'thread.md');
+  const legacy = '# Legacy\n\nstatus: 规划\n\n## 目标\n\n旧目标\n';
+  await writeFile(file, legacy);
+  await writeFile(path.join(root, 'kanban', 'current'), id);
+  const plugin = path.join(root, '插件 空间');
+  await cp(new URL('../scripts', import.meta.url), path.join(plugin, 'scripts'), { recursive: true });
+  await cp(new URL('../server', import.meta.url), path.join(plugin, 'server'), { recursive: true });
+  const run = (script, ...args) => spawnSync(process.execPath, [path.join(plugin, 'scripts', script), ...args], { cwd: root, encoding: 'utf8' });
+
+  const active = run('read-context.mjs', 'active');
+  assert.equal(active.status, 0, active.stderr);
+  assert.match(active.stdout, /<!-- kanban:field=goal -->/);
+  assert.match(active.stdout, /创建时填写：这条线程要达成的笼统目标/);
+  assert.match(active.stdout, /旧目标/);
+  const initialized = await readFile(file, 'utf8');
+  assert.match(initialized, /<!-- 线程生命周期。 可选值：立项、规划、实现、完成。 -->/);
+  assert.match(initialized, /## 已完成的工作/);
+
+  await writeFile(file, legacy);
+  const manual = run('init-thread.mjs');
+  assert.equal(manual.status, 0, manual.stderr);
+  assert.match(manual.stdout, /INITIALIZED .*0001-legacy\/thread\.md/);
+  const unchanged = run('init-thread.mjs', '0001');
+  assert.equal(unchanged.status, 0, unchanged.stderr);
+  assert.match(unchanged.stdout, /UNCHANGED .*0001-legacy\/thread\.md/);
 });

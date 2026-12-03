@@ -20,8 +20,8 @@ const web = [
   'vendor/LICENSE.dompurify-MPL.txt', 'vendor/LICENSE.node-diff3.md',
   'vendor/LICENSE.codemirror.txt',
 ].map((name) => `web/${name}`);
-const skills = ['kanban-open', 'kanban-service', 'kanban-compress'].map((name) => `skills/${name}/SKILL.md`);
-const readers = ['scripts/read-context.mjs'];
+const skills = ['kanban-open', 'kanban-service', 'kanban-compress', 'kanban-init'].map((name) => `skills/${name}/SKILL.md`);
+const readers = ['scripts/read-context.mjs', 'scripts/init-thread.mjs'];
 const shared = ['SYSTEM.md', 'service.json', ...server, ...web, ...skills, ...readers];
 const hosts = ['kimi', 'codex', 'claude'];
 const manifestFor = { kimi: 'kimi.plugin.json', codex: '.codex-plugin/plugin.json', claude: '.claude-plugin/plugin.json' };

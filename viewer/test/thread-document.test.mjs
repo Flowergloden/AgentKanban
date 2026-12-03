@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as threads from '../server/threads.mjs';
 import { defaultSchema } from '../server/schema.mjs';
-import { generateThread, parseDocument } from '../server/thread-document.mjs';
+import { generateThread, initThreadDocument, parseDocument } from '../server/thread-document.mjs';
 
 async function project(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-document-'));
@@ -113,6 +113,33 @@ test('file 字段按默认数组创建，旧卷宗空值投影不改写，首次
   await assert.rejects(threads.updateField(root, id, 'artifacts', ['../outside.txt'], current.fingerprint), /项目相对路径|路径段/);
   await assert.rejects(threads.updateField(root, id, 'artifacts', [], 'stale'), (error) => error.code === 'conflict');
   assert.equal(await readFile(file, 'utf8'), updated);
+});
+
+test('init 刷新字段说明、补建缺失段落并保留正文与未映射小节', () => {
+  const schema = defaultSchema();
+  const legacy = '# 旧文档\n\nstatus: 规划\n\n## 目标\n\n<!-- 旧说明 -->\n旧目标\n\n## 额外小节\n\n保留原文\n';
+  const initialized = initThreadDocument(legacy, schema);
+  assert.match(initialized, /status: 规划\n\n<!-- 线程生命周期。 可选值：立项、规划、实现、完成。 -->/);
+  assert.match(initialized, /## 目标\n\n<!-- kanban:field=goal -->\n<!-- 创建时填写：这条线程要达成的笼统目标（如实现某模块、验证某想法）。 -->\n\n旧目标/);
+  assert.match(initialized, /## 额外小节\n\n保留原文/);
+  assert.match(initialized, /## 已完成的工作\n\n<!-- kanban:field=completed -->/);
+  assert.match(initialized, /## 依赖\n\n<!-- kanban:field=dependencies -->\n<!-- （可选）本线程依赖的其他线程/);
+  assert.doesNotMatch(initialized, /旧说明/);
+  assert.equal(initThreadDocument(initialized, schema), initialized);
+  const parsed = parseDocument(initialized, schema);
+  assert.equal(parsed.fields.goal.value, '旧目标');
+  assert.deepEqual(parsed.unmappedSections.map((section) => section.name), ['额外小节']);
+});
+
+test('init 保留 BOM 与 CRLF，遇到映射歧义时原样返回', () => {
+  const schema = defaultSchema();
+  const legacy = '\uFEFF# 旧文档\r\n\r\nstatus: 立项\r\n\r\n## 目标\r\n\r\n旧目标\r\n';
+  const initialized = initThreadDocument(legacy, schema);
+  assert.ok(initialized.startsWith('\uFEFF# 旧文档\r\n'));
+  assert.match(initialized, /<!-- kanban:field=goal -->\r\n/);
+  const generated = generateThread('歧义', schema);
+  const ambiguous = generated + '\n## 重复目标\n\n<!-- kanban:field=goal -->\n另一目标\n';
+  assert.equal(initThreadDocument(ambiguous, schema), ambiguous);
 });
 
 test('非法 schema 阻止创建与字段写入，不静默回退', async (t) => {

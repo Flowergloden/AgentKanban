@@ -156,20 +156,87 @@ function fieldComment(field) {
   return lines;
 }
 
+function statusComment(field) {
+  return field.description ? `<!-- ${field.description} 可选值：${field.options.join('、')}。 -->` : '';
+}
+
+function appendField(lines, field, configured) {
+  lines.push(`## ${field.label}`, '', ...fieldComment(field));
+  if (configured !== undefined && configured !== '' && !(Array.isArray(configured) && configured.length === 0)) {
+    lines.push('', ...serializeField(configured, field).split('\n'));
+  }
+  lines.push('');
+}
+
 export function generateThread(title, schema, goal = '') {
   const status = schema.fields.find((field) => field.key === 'status');
   const lines = [`# ${title}`, '', `status: ${status.default}`, ''];
-  if (status.description) lines.push(`<!-- ${status.description} 可选值：${status.options.join('、')}。 -->`, '');
+  const comment = statusComment(status);
+  if (comment) lines.push(comment, '');
   for (const field of schema.fields) {
     if (field.key === 'status') continue;
-    lines.push(`## ${field.label}`, '', ...fieldComment(field));
-    const configured = field.key === 'goal' && goal ? goal : field.default;
-    if (configured !== undefined && configured !== '' && !(Array.isArray(configured) && configured.length === 0)) {
-      lines.push('', ...serializeField(configured, field).split('\n'));
-    }
-    lines.push('');
+    appendField(lines, field, field.key === 'goal' && goal ? goal : field.default);
   }
   return lines.join('\n');
+}
+
+// 去掉小节正文前导的字段说明注释，保留真正的 Markdown 内容
+function stripLeadingComments(content) {
+  const lines = content.split('\n');
+  let index = 0;
+  let inComment = false;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (inComment) {
+      index += 1;
+      if (line.includes('-->')) inComment = false;
+      continue;
+    }
+    const trimmed = line.trim();
+    if (!trimmed) {
+      index += 1;
+      continue;
+    }
+    if (trimmed.startsWith('<!--')) {
+      index += 1;
+      if (!trimmed.includes('-->')) inComment = true;
+      continue;
+    }
+    break;
+  }
+  return clean(lines.slice(index));
+}
+
+// 读取卷宗前的幂等初始化：刷新 status 与字段说明注释，补建缺失字段，保留正文与未映射小节。
+// 存在缺标题/status、status 非法或字段映射歧义时不猜测修复，原样返回。
+export function initThreadDocument(text, schema) {
+  const source = String(text ?? '');
+  const parsed = parseDocument(source, schema);
+  const fatal = parsed.errors.some((error) => /缺少标题行|缺少 status 行|status 非法|重复|歧义|标记指向未配置字段/.test(error));
+  if (fatal) return source;
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  const bom = source.startsWith('\uFEFF') ? '\uFEFF' : '';
+  const status = schema.fields.find((field) => field.key === 'status');
+  const lines = [`# ${parsed.title}`, '', `status: ${parsed.status}`, ''];
+  const comment = statusComment(status);
+  if (comment) lines.push(comment, '');
+  const emitted = new Set();
+  for (const section of parsed.sections) {
+    if (section.assignedKey) {
+      const field = schema.fields.find((item) => item.key === section.assignedKey);
+      emitted.add(field.key);
+      appendField(lines, field, stripLeadingComments(sectionContent(section)));
+    } else {
+      lines.push(`## ${section.name}`, '');
+      if (section.body) lines.push(...section.body.split('\n'));
+      lines.push('');
+    }
+  }
+  for (const field of schema.fields) {
+    if (field.key === 'status' || emitted.has(field.key)) continue;
+    appendField(lines, field, field.default);
+  }
+  return bom + lines.join(eol);
 }
 
 export function updateDocument(text, schema, fieldKey, value) {

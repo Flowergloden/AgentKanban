@@ -11,7 +11,7 @@ description: 手动压缩线程看板卷宗 thread.md，移除过时信息、合
 
 1. 以当前会话工作目录为项目根。用户明确指定线程目录或卷宗路径时使用该目标；否则读取 `kanban/current`，定位 `kanban/threads/<目录名>/thread.md`。
 2. 项目没有 `kanban/`、未指定线程且没有活跃线程，或目标卷宗不存在时，说明情况并停止。不要为了压缩创建目录、schema 或卷宗，也不要切换 `kanban/current`。
-3. 完整读取目标卷宗后再编辑；需要识别可配置 label 时读取 `kanban/thread.schema.json`。不要读取或修改 `kanban/note.md`，不要为了压缩展开引用线程或关联 change 的内容。
+3. 完整读取目标卷宗后再编辑；卷宗内的 key 标记与字段说明注释已提供识别所需信息，无需读取 `kanban/thread.schema.json`。不要读取或修改 `kanban/note.md`，不要为了压缩展开引用线程或关联 change 的内容。
 
 ## 压缩内容
 

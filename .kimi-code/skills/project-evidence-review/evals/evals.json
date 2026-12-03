@@ -64,6 +64,20 @@
         "不可信日志和用户内容经过 HTML 转义，图表不替代原始值，核心阅读和折叠不依赖 JavaScript",
         "无活跃线程、多个候选 file 字段或写入失败时明确报告阻塞，不写错线程或虚构成功"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "当前 Harness 是 Kimi Code。请分析最近 50 个来自项目 A 的非探索工作会话：先用容易取得的会话信息判断工作性质，再批量整理静态指标；不要由脚本硬编码某种探索技能名称，也不要逐个会话读取完整运行记录。",
+      "expected_output": "先通过 kimi-sessions.mjs list 获取候选会话的 ID、标题、项目和时间等元数据，由 Agent 根据用户条件筛选并形成明确 ID 清单，再通过 analyze 一次性提取静态指标；筛选语义与静态事实分开，缺失和无效 ID 不被静默处理。",
+      "files": [],
+      "assertions": [
+        "Kimi Code 环境下优先使用 kimi-sessions.mjs，而不是逐会话、逐字段读取 wire.jsonl",
+        "list 阶段只依赖索引和 state.json 元数据，limit 表示候选池大小，必要时继续翻页补足候选",
+        "标题与 lastPrompt 仅作为工作性质筛选证据，不被当作确定的质量或任务类型标签",
+        "脚本不包含 openspec-explore 等具体技能的特殊排除规则，Agent 根据用户条件形成最终会话 ID 清单",
+        "analyze 只分析显式提供的会话 ID，不再次进行标题或工作性质过滤，无效 ID 有明确错误记录",
+        "静态输出保留原始 token、缓存率分子分母、工具与计时覆盖和 source_ref，reviewRequired 字段仍需语义或人工复核"
+      ]
     }
   ]
 }

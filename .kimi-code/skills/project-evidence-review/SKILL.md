@@ -61,6 +61,15 @@ description: 为提示词或工作流优化的 P0 阶段，从真实项目、真
 
 ### 3. 整理每次运行的实测证据
 
+当前 Harness 为 Kimi Code 且本机会话记录可访问时，SHALL 优先使用 `<技能目录>/kimi-sessions.mjs` 分两阶段采集，不逐会话、逐字段读取 `wire.jsonl`：
+
+1. 使用 `node <技能目录>/kimi-sessions.mjs list --project <路径或项目名> --limit <候选池大小> --format json` 获取会话 ID、原标题、项目路径、创建/更新时间和结束状态；需要辅助判断时加 `--include-last-prompt`。`list` 只读取索引与 `state.json`，`--limit` 限制候选池而非最终样本数，不足时用 `--offset` 继续获取。
+2. Agent 根据用户条件分析标题、项目、时间等工作性质，形成明确会话 ID 清单。标题和最后输入只是筛选证据，不是确定的质量或任务类型标签；信息不足时补证或向用户澄清。脚本不按 `openspec-explore` 等具体技能名称作特殊过滤。
+3. 使用 `node <技能目录>/kimi-sessions.mjs analyze --session-id <ID1> --session-id <ID2> --format json` 批量静态分析。ID 较多时可把字符串数组或 `{"sessionIds":[...]}` 写入 JSON 后使用 `--sessions-file <路径>`。ID 清单是最终选择，脚本不再按标题、技能或工作性质过滤，也不静默跳过无效 ID。
+4. 默认摘要用于对话审查；需要结构化结果时使用 `--format json|jsonl`，需要逐工具事件时加 `--include-events`，需要显式保存时使用 `--output <路径>`。当前插件正文比较基准通过 `--system-baseline <路径>` 指定，未指定时尝试当前工作目录的 `viewer/SYSTEM.md`。
+
+`analyze` 每条输出对应一个会话，并保留用户轮次、结构化技能激活和 `source_ref`。静态脚本直接提供 token、缓存率、工具与错误、可确定分类的 Kanban 调用、计时覆盖、线程文档读取和费用估算；`reviewRequired` 中的活跃线程、工具意图、文档后续探索、目标偏移和质量结论仍需 Agent 或人工复核，不得把空值当作零次或否定结论。
+
 按实际可得性收集：
 
 - **质量**：任务是否完成、关键规则是否遵守、测试或验收结果、人工纠正与最终用户反馈。
@@ -91,7 +100,7 @@ description: 为提示词或工作流优化的 P0 阶段，从真实项目、真
 运行记录缺少实际价格或计费信息时，用随技能分发的价格清单估算，不得留空后当作零成本，也不得凭记忆报价：
 
 - 清单：`prices/model-prices.json`（相对技能目录），收录常用提供商模型的刊例价（USD/1M tokens），含抓取日期；数据来自 models.dev，可能滞后于官方调价。
-- 查询：`node <技能目录>/prices/lookup-price.mjs <模型关键词>`；按 token 数估算费用时加 `--calc <未缓存输入>,<缓存输入>,<输出>`（单位：token 个）。本项目内 `<技能目录>` 为 `.kimi-code/skills/project-evidence-review`；脚本内部按自身位置定位清单，任意工作目录下用完整路径调用均可，但不要省略 `<技能目录>/` 前缀。
+- 查询：`node <技能目录>/prices/lookup-price.mjs <模型关键词>`；按 token 数估算费用时加 `--calc <未缓存输入>,<缓存输入>,<输出>`（单位：token 个）。本项目内 `<技能目录>` 为 `.kimi-code/skills/project-evidence-review`；脚本内部按自身位置定位清单，任意工作目录下用完整路径调用均可，但不要省略 `<技能目录>/` 前缀。`kimi-sessions.mjs analyze` 已复用同一份清单批量计算，不为每个 Run 重复调用价格脚本。
 - 清单未覆盖的模型，先运行 `node <技能目录>/prices/update-prices.mjs` 刷新清单（网络受限时按其提示用 `--from` 离线生成），仍无结果再查 models.dev 原站；最终仍缺价格时保留为空并说明。
 - 凡按刊例价得出的费用，一律标注“按 models.dev 刊例价估算（抓取日期 YYYY-MM-DD）”，与实际账单或计费数据分开报告；带分档价（tiers）的模型需按上下文长度确认适用档位。
 - 跨版本费用对比必须使用同一价格口径（同为实测，或同一份清单的同一抓取日期）；口径不一致时标为不可直接比较。

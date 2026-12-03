@@ -236,15 +236,43 @@ test('toggleTaskInDoc 与全文档 toggleMarkdownTask 一致：嵌套、有序�
   }
 });
 
-test('toggleTaskInDoc 拒绝代码块伪任务与越界序号', () => {
+test('toggleTaskInDoc 拒绝代码块伪任务、跨区块任务与越界序号', () => {
   const doc = '```\n- [ ] 伪\n```\n\n- [ ] 真';
   const codeFrom = doc.indexOf('```');
+  const codeTo = doc.indexOf('```', codeFrom + 3) + 3;
   const realFrom = doc.indexOf('- [ ] 真');
-  // 代码块自身没有可点击任务；若强行以其区块起点换算 rel=0，会命中代码块之后的第一个真实任务
-  const outcome = toggleTaskInDoc(doc, codeFrom, 0);
-  assert.ok(outcome);
-  assert.ok(outcome.rawOffset > codeFrom + 3, '命中范围必须位于代码块之外');
-  assert.equal(toggleTaskInDoc(doc, realFrom, 5), null, '越界序号返回 null');
+  assert.equal(toggleTaskInDoc(doc, codeFrom, 0, codeTo), null, '不得命中代码块之后的真实任务');
+  assert.equal(toggleTaskInDoc(doc, realFrom, 1, doc.length), null, '越界序号返回 null');
+  assert.equal(toggleTaskInDoc(doc, realFrom, 0, realFrom + 3), null, '区块不包含完整任务标记时返回 null');
+});
+
+test('toggleTaskInDoc 在嵌套列表项边界内按渲染序号逐项切换', () => {
+  const prefix = '- [ ] 前置任务\n';
+  const block = [
+    '  - [x] 验证相关数据',
+    '    - [x] 第一条',
+    '    - [ ] 第二条',
+    '    - 普通说明',
+    '    - [x] 最后一条',
+  ].join('\n');
+  const suffix = '\n- [ ] 后续任务';
+  const doc = prefix + block + suffix;
+  const blockFrom = prefix.length;
+  const blockTo = blockFrom + block.length;
+  const expected = [
+    '- [x] 验证相关数据',
+    '- [x] 第一条',
+    '- [ ] 第二条',
+    '- [x] 最后一条',
+  ];
+  for (let relIndex = 0; relIndex < expected.length; relIndex += 1) {
+    const outcome = toggleTaskInDoc(doc, blockFrom, relIndex, blockTo);
+    assert.ok(outcome, `rel=${relIndex} 应命中当前嵌套区块`);
+    const lineStart = doc.lastIndexOf('\n', outcome.rawOffset - 1) + 1;
+    const lineEnd = doc.indexOf('\n', outcome.rawOffset);
+    assert.equal(doc.slice(lineStart, lineEnd === -1 ? doc.length : lineEnd).replace(/^\s*/, ''), expected[relIndex]);
+  }
+  assert.equal(toggleTaskInDoc(doc, blockFrom, expected.length, blockTo), null, '最后一条之后不得落入后续列表项');
 });
 
 test('渲染缓存命中时不重复计数（增量装饰基础）', () => {

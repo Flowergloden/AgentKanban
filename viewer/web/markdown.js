@@ -18,7 +18,7 @@ if (typeof DOMPurify?.addHook === 'function') {
   });
 }
 
-const TASK_PREFIX = /^(?:[*+-]|\d{1,9}[.)])[ \t]+\[[ xX]\]/;
+const TASK_PREFIX = /^ {0,3}(?:[*+-]|\d{1,9}[.)])[ \t]+\[[ xX]\]/;
 
 function mapDeletedContent(content, raw) {
   const offsets = [];

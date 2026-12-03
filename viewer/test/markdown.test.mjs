@@ -115,6 +115,15 @@ test('任务切换支持列表内代码、引用和宽松列表，不误改相�
   });
 });
 
+test('任务切换支持 Marked 允许的 0–3 个前导空格，嵌套序号不偏移', () => {
+  const source = '  - [ ] 父项\n    - [x] 第一条\n    - [ ] 第二条\n    - [X] 最后一条';
+  assert.equal(toggleMarkdownTask(source, 0), source.replace('- [ ] 父项', '- [x] 父项'));
+  assert.equal(toggleMarkdownTask(source, 1), source.replace('- [x] 第一条', '- [ ] 第一条'));
+  assert.equal(toggleMarkdownTask(source, 2), source.replace('- [ ] 第二条', '- [x] 第二条'));
+  assert.equal(toggleMarkdownTask(source, 3), source.replace('- [X] 最后一条', '- [ ] 最后一条'));
+  assert.equal(toggleMarkdownTask(source, 4), source);
+});
+
 test('任务切换保留 CRLF、末尾换行和其余原文', () => {
   const source = '- [ ] 第一\r\n  - [X] 第二\r\n';
   const first = toggleMarkdownTask(source, 0);

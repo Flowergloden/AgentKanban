@@ -134,6 +134,7 @@ export class RenderedBlockWidget extends WidgetType {
     const element = document.createElement('div');
     element.className = 'md-live-block';
     element.dataset.blockFrom = String(this.from);
+    element.dataset.blockTo = String(this.to);
     element.innerHTML = this.htmlText; // 仅 renderMarkdown 成功结果，已清理
     return element;
   }
@@ -229,18 +230,17 @@ export function planBlockWidgets(state, { from = 0, to = state.doc.length, rende
   return { ok: true, widgets };
 }
 
-// 任务 widget 点击：把区块内序号换算为全文档任务序号，返回原文单字符翻转结果。
-export function toggleTaskInDoc(text, blockFrom, relIndex) {
+// 任务 widget 点击：区块内序号只在该区块的源文本中定位，避免全文档与局部 Markdown 解析结果不一致。
+export function toggleTaskInDoc(text, blockFrom, relIndex, blockTo = String(text ?? '').length) {
   const source = String(text ?? '');
-  if (!Number.isInteger(blockFrom) || !Number.isInteger(relIndex) || relIndex < 0) return null;
-  const offsets = markdownTaskOffsets(source);
-  let base = 0;
-  while (base < offsets.length && offsets[base] < blockFrom) base += 1;
-  const rawOffset = offsets[base + relIndex];
-  if (rawOffset === undefined) return null;
+  if (!Number.isInteger(blockFrom) || !Number.isInteger(blockTo) || !Number.isInteger(relIndex)
+    || blockFrom < 0 || blockTo > source.length || blockFrom > blockTo || relIndex < 0) return null;
+  const relativeOffset = markdownTaskOffsets(source.slice(blockFrom, blockTo))[relIndex];
+  if (relativeOffset === undefined) return null;
+  const rawOffset = blockFrom + relativeOffset;
   const char = source[rawOffset];
   if (!/[ xX]/.test(char)) return null;
-  return { rawOffset, nextChar: char === ' ' ? 'x' : ' ', fullIndex: base + relIndex };
+  return { rawOffset, nextChar: char === ' ' ? 'x' : ' ', fullIndex: markdownTaskOffsets(source).indexOf(rawOffset) };
 }
 
 // Live Preview 扩展（包进 Compartment 以便源码模式整体停用，不替换文档、不重建编辑器）。
@@ -278,7 +278,8 @@ export function livePreviewExtensions({ render = renderMarkdown, onError = () =>
         if (!input || !view.dom.contains(input)) return false;
         const blockElement = input.closest('[data-block-from]');
         const blockFrom = Number(blockElement?.dataset.blockFrom);
-        const outcome = toggleTaskInDoc(view.state.doc.toString(), blockFrom, Number(input.dataset.taskIndex));
+        const blockTo = Number(blockElement?.dataset.blockTo);
+        const outcome = toggleTaskInDoc(view.state.doc.toString(), blockFrom, Number(input.dataset.taskIndex), blockTo);
         if (!outcome) return false;
         event.preventDefault();
         view.dispatch({

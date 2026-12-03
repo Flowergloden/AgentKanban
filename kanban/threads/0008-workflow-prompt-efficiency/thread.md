@@ -18,6 +18,7 @@ status: 实现
 
 - 2026-12-03：证据评审（project-evidence-review）相关已完成工作与决策整体迁移至线程 0010（证据评审），本线程保留工作流与提示词效率优化的主线目标。
 - 2026-12-03：线程校准改为一次 shell 调用合并读取 `current` 与卷宗，其他线程及文件引用同样合并定位、必要校验与正文读取；`current` 兼容纯四位序号并在重复匹配时明确报错，同步更新服务、操作手册、主规格和回归测试。相关测试 5/5、OpenSpec 非严格校验 3/3 通过；全量测试 274/279，其余 5 项为未修改的符号链接/文件越界用例在 Windows 上的 `realpath UNKNOWN` 失败。
+- 2026-12-03：卷宗 init 能力落地：schema 字段说明与 select 选项写为文档注释，`read-context.mjs` 读取线程前自动补充/修复段落并写回，Agent 无需再读取 schema；新增 `kanban-init` skill 与 `scripts/init-thread.mjs` 手动入口，同步更新 `SYSTEM.md`、操作手册、发布白名单与回归测试。相关测试 13/13 通过；全量测试 275/282，其中 5 项为既有 Windows 符号链接 `realpath UNKNOWN` 失败，另 2 项服务/项目测试并发失败、单独重跑通过。
 
 ## 决策
 

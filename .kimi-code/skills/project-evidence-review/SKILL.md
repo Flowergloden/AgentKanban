@@ -68,7 +68,11 @@ description: 为提示词或工作流优化的 P0 阶段，从真实项目、真
 3. 使用 `node <技能目录>/kimi-sessions.mjs analyze --session-id <ID1> --session-id <ID2> --format json` 批量静态分析。ID 较多时可把字符串数组或 `{"sessionIds":[...]}` 写入 JSON 后使用 `--sessions-file <路径>`。ID 清单是最终选择，脚本不再按标题、技能或工作性质过滤，也不静默跳过无效 ID。
 4. 默认摘要用于对话审查；需要结构化结果时使用 `--format json|jsonl`，需要逐工具事件时加 `--include-events`，需要显式保存时使用 `--output <路径>`。当前插件正文比较基准通过 `--system-baseline <路径>` 指定，未指定时尝试当前工作目录的 `viewer/SYSTEM.md`。
 
-`analyze` 每条输出对应一个会话，并保留用户轮次、结构化技能激活和 `source_ref`。静态脚本直接提供 token、缓存率、工具与错误、可确定分类的 Kanban 调用、计时覆盖、线程文档读取和费用估算；`reviewRequired` 中的活跃线程、工具意图、文档后续探索、目标偏移和质量结论仍需 Agent 或人工复核，不得把空值当作零次或否定结论。
+`analyze` 每条输出对应一个会话，并保留用户轮次、结构化技能激活和 `source_ref`。静态结果只表达可证明的事实与确定下界：Kanban 工具、错误和耗时使用 `kanbanConfirmed*` 字段，未决分类使用 `kanbanUnresolvedCount`；线程文档读取分为 `confirmed` 与 `unresolvedReadCandidateCount`。未识别不等于零次，汇总与最终报告必须保留这一区别。
+
+脚本只静态接受结构化工具证据、字面单文件且无变量/通配符/管道/重定向/复合命令的 `cat/head/tail/sed -n` 读取，以及字面 URL 的简单线程 API 调用。其他 Bash、目录或 glob 正文搜索、运行时文件读取及无法确认正文归属的调用进入 `reviewCandidates`，附必要参数、结果摘录、轮次上下文、原因和 `sourceRef`，由 Agent 在同份结构化结果中批量语义复核，不重新扫描完整日志，也不把关键词匹配当作确定结论。
+
+模型步骤按每次尝试保留，重复步骤分别计时并输出 `repeatedSteps`；轮次按 `user/skill_activation/task` 分类，交互轮次与后台任务通知不混算。token 通过 `fieldCoverage` 报告各字段完整记录数/总记录数，缺字段时相关合计与缓存率留空。`reviewRequired` 中的活跃线程、工具意图、文档后续探索、目标偏移和质量结论仍需 Agent 或人工复核。
 
 按实际可得性收集：
 

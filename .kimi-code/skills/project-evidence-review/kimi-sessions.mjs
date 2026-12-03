@@ -223,8 +223,123 @@ function isKanbanPath(input, cwd) {
   return path === 'kanban' || path.startsWith('kanban/');
 }
 
+function shellTokens(command) {
+  if (typeof command !== 'string' || !command.trim()) return null;
+  const tokens = [];
+  let current = '';
+  let quote = null;
+  let started = false;
+  const push = () => {
+    if (started) tokens.push(current);
+    current = '';
+    started = false;
+  };
+  for (let i = 0; i < command.length; i++) {
+    const char = command[i];
+    if (quote === "'") {
+      if (char === "'") quote = null;
+      else current += char;
+      continue;
+    }
+    if (quote === '"') {
+      if (char === '"') quote = null;
+      else if (char === '$' || char === '`') return null;
+      else if (char === '\\' && ['"', '\\', '$', '`'].includes(command[i + 1])) current += command[++i];
+      else current += char;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      started = true;
+    } else if (char === '\\') {
+      if (i + 1 >= command.length) return null;
+      current += command[++i];
+      started = true;
+    } else if (char === '\n') return null;
+    else if (/[ \t\r]/.test(char)) push();
+    else if (/[;&|<>$`*?\[\]{}()~#]/.test(char)) return null;
+    else {
+      current += char;
+      started = true;
+    }
+  }
+  if (quote) return null;
+  push();
+  return tokens;
+}
+
+function shellBasePath(input, cwd) {
+  if (!input) return cwd;
+  const value = /^\/[A-Za-z]\//.test(input)
+    ? `${input[1].toUpperCase()}:${input.slice(2)}`
+    : input;
+  return isAbsolute(value) ? resolve(value) : resolve(cwd || '.', value);
+}
+
+function shellResourcePath(input, cwd, commandCwd) {
+  const value = /^\/[A-Za-z]\//.test(input)
+    ? `${input[1].toUpperCase()}:${input.slice(2)}`
+    : input;
+  return projectPath(value, shellBasePath(commandCwd, cwd));
+}
+
+function parseSimpleFileRead(tokens, cwd, commandCwd) {
+  if (!tokens?.length) return null;
+  const [command, ...rest] = tokens;
+  let rawPath = null;
+  if (command === 'cat') {
+    const paths = rest[0] === '--' ? rest.slice(1) : rest;
+    if (paths.length === 1 && !paths[0].startsWith('-')) rawPath = paths[0];
+  } else if (command === 'head' || command === 'tail') {
+    let index = 0;
+    while (index < rest.length) {
+      if (rest[index] === '-n' && /^\d+$/.test(rest[index + 1] || '')) index += 2;
+      else if (/^-\d+$/.test(rest[index]) || /^--lines=\d+$/.test(rest[index])) index++;
+      else if (rest[index] === '--') {
+        index++;
+        break;
+      } else break;
+    }
+    const paths = rest.slice(index);
+    if (paths.length === 1 && !paths[0].startsWith('-')) rawPath = paths[0];
+  } else if (command === 'sed' && ['-n', '--quiet', '--silent'].includes(rest[0])) {
+    const parts = rest.slice(1);
+    if (parts.length === 2 && !parts[1].startsWith('-')) rawPath = parts[1];
+  }
+  if (!rawPath) return null;
+  return { type: 'file-read', path: shellResourcePath(rawPath, cwd, commandCwd) };
+}
+
+function parseSimpleThreadApi(tokens) {
+  if (tokens?.[0] !== 'curl') return null;
+  const urls = tokens.slice(1).filter((token) => /^https?:\/\//i.test(token));
+  if (urls.length !== 1 || !/^https?:\/\/[^\s]+\/api\/threads(?:[/?]|$)/i.test(urls[0])) return null;
+  return { type: 'thread-api', url: urls[0] };
+}
+
+function bashOperation(args, cwd) {
+  const tokens = shellTokens(args?.command);
+  const operation = parseSimpleFileRead(tokens, cwd, args?.cwd) || parseSimpleThreadApi(tokens);
+  if (!operation) return { classification: 'unknown', operation: null };
+  if (operation.type === 'thread-api') return { classification: 'yes', operation };
+  return {
+    classification: isKanbanPath(operation.path, cwd) ? 'yes' : 'no',
+    operation,
+  };
+}
+
+function operationSummary(operation, failed) {
+  if (!operation) return null;
+  const prefix = failed ? '尝试' : '';
+  const suffix = failed ? '，调用失败' : '';
+  if (operation.type === 'file-read') return `${prefix}读取 ${operation.path}${suffix}`;
+  if (operation.type === 'thread-api') return `${prefix}调用线程 API ${operation.url}${suffix}`;
+  return null;
+}
+
 function kanbanClassification(name, args, cwd) {
   if (/^kanban:/i.test(name) || /^mcp__[^_]*kanban/i.test(name)) return 'yes';
+  if (name === 'Skill' && String(args?.skill || '').startsWith('kanban:')) return 'yes';
   if (['Read', 'Write', 'Edit', 'Glob', 'Grep'].includes(name) && isKanbanPath(args?.path, cwd)) return 'yes';
   if (name === 'Bash') return 'unknown';
   return 'no';
@@ -300,9 +415,11 @@ function extractKanbanPrompt(systemPrompt) {
 }
 
 function sumUsage(records) {
-  const result = {};
+  const result = { fieldCoverage: {} };
   for (const [outputField, inputField] of Object.entries(usageFields)) {
-    result[outputField] = records.length > 0 && records.every((row) => Number.isFinite(row.usage?.[inputField]))
+    const complete = records.filter((row) => Number.isFinite(row.usage?.[inputField])).length;
+    result.fieldCoverage[inputField] = { complete, total: records.length };
+    result[outputField] = records.length > 0 && complete === records.length
       ? records.reduce((sum, row) => sum + row.usage[inputField], 0)
       : null;
   }
@@ -342,6 +459,44 @@ function priceForModel(priceData, model, tokens) {
   };
 }
 
+function collectReviewCandidates(events, turns, cwd) {
+  const candidates = [];
+  let threadReadCandidateCount = 0;
+  for (const call of events) {
+    const reasons = [];
+    const command = call.name === 'Bash' ? String(call.args?.command || '') : '';
+    if (call.name === 'Bash' && !call.staticOperation) {
+      reasons.push('Bash 功能、意图与实际操作目标需语义复核');
+      if (/thread\.md/i.test(command)) {
+        reasons.push('可能读取线程文档，需确认正文、文档路径与项目归属');
+        threadReadCandidateCount++;
+      }
+    }
+    if (call.name === 'Grep' && call.args?.output_mode === 'content') {
+      const target = projectPath(call.args?.path, cwd);
+      if (!/^kanban\/threads\/[^/]+\/thread\.md$/.test(target)
+        && (/kanban[\\/]threads/i.test(String(call.args?.path || '')) || /thread\.md/i.test(String(call.args?.glob || '')))) {
+        reasons.push('Grep 返回正文，但目标不是明确的单个线程文档');
+        threadReadCandidateCount++;
+      }
+    }
+    if (reasons.length === 0) continue;
+    const turn = turns.find((item) => String(item.turnId) === String(call.turnId));
+    candidates.push({
+      sourceRef: call.sourceRef,
+      contextRef: turn?.sourceRef || null,
+      turnId: call.turnId,
+      toolCallId: call.toolCallId,
+      name: call.name,
+      args: call.args,
+      result: call.result,
+      isError: call.isError,
+      reasons,
+    });
+  }
+  return { candidates, threadReadCandidateCount };
+}
+
 function analyzeSession(loaded, options, baselines) {
   const { record, state, wireFile } = loaded;
   const warnings = [];
@@ -351,8 +506,14 @@ function analyzeSession(loaded, options, baselines) {
   const steps = new Map();
   const usageRecords = [];
   const turns = [];
+  const turnKinds = new Map();
   const threadDocuments = {};
   const models = new Set();
+  let userTurns = 0;
+  let skillTurns = 0;
+  let taskTurns = 0;
+  let otherTurns = 0;
+  let unattributedCompletedTurns = 0;
   let injectedPrompt = null;
   let activeTurnMs = 0;
   let completedTurns = 0;
@@ -368,10 +529,16 @@ function analyzeSession(loaded, options, baselines) {
   for (const { value: row, line } of rows) {
     const sourceRef = `${state.id || record.sessionId}:wire.jsonl:${line}`;
     if (row.type === 'turn.prompt') {
+      const originKind = row.origin?.kind ?? null;
+      if (originKind === 'user') userTurns++;
+      else if (originKind === 'skill_activation') skillTurns++;
+      else if (originKind === 'task') taskTurns++;
+      else otherTurns++;
+      if (row.turnId != null) turnKinds.set(String(row.turnId), originKind);
       turns.push({
         turnId: row.turnId ?? null,
         time: row.time ?? null,
-        originKind: row.origin?.kind ?? null,
+        originKind,
         skillName: row.origin?.skillName ?? null,
         prompt: promptText(row),
         sourceRef,
@@ -384,8 +551,11 @@ function analyzeSession(loaded, options, baselines) {
     } else if (row.type === 'llm.request') {
       if (row.modelAlias || row.model) models.add(row.modelAlias || row.model);
     } else if (row.type === 'prompt.completed' && Number.isFinite(row.durationMs)) {
-      activeTurnMs += row.durationMs;
-      completedTurns++;
+      const originKind = turnKinds.get(String(row.turnId));
+      if (originKind === 'user' || originKind === 'skill_activation') {
+        activeTurnMs += row.durationMs;
+        completedTurns++;
+      } else if (originKind == null) unattributedCompletedTurns++;
     } else if (row.type !== 'context.append_loop_event') {
       continue;
     }
@@ -393,14 +563,37 @@ function analyzeSession(loaded, options, baselines) {
     const event = row.event;
     if (!event) continue;
     if (event.type === 'step.begin') {
-      steps.set(`${event.turnId}:${event.step}`, { begin: row.time, end: null });
+      const key = `${event.turnId}:${event.step}`;
+      if (!steps.has(key)) steps.set(key, []);
+      steps.get(key).push({
+        turnId: event.turnId ?? null,
+        step: event.step,
+        begin: row.time,
+        end: null,
+        finishReason: null,
+        sourceRef,
+      });
     } else if (event.type === 'step.end') {
       const key = `${event.turnId}:${event.step}`;
-      const step = steps.get(key) || { begin: null, end: null };
-      step.end = row.time;
-      steps.set(key, step);
+      if (!steps.has(key)) steps.set(key, []);
+      const attempts = steps.get(key);
+      let attempt = [...attempts].reverse().find((item) => item.end == null);
+      if (!attempt) {
+        attempt = {
+          turnId: event.turnId ?? null,
+          step: event.step,
+          begin: null,
+          end: null,
+          finishReason: null,
+          sourceRef,
+        };
+        attempts.push(attempt);
+      }
+      attempt.end = row.time;
+      attempt.finishReason = event.finishReason ?? null;
     } else if (event.type === 'tool.call') {
-      const classification = kanbanClassification(event.name, event.args, state.cwd);
+      const bash = event.name === 'Bash' ? bashOperation(event.args, state.cwd) : null;
+      const classification = bash?.classification || kanbanClassification(event.name, event.args, state.cwd);
       if (classification === 'yes') kanbanTools++;
       if (classification === 'unknown') ambiguousToolCalls++;
       const toolEvent = {
@@ -410,8 +603,11 @@ function analyzeSession(loaded, options, baselines) {
         name: event.name,
         args: sanitizeArgs(event.name, event.args),
         kanbanClassification: classification,
+        staticOperation: bash?.operation || null,
         sourceRef,
-        functionSummary: toolSummary(event.name, event.args, false),
+        functionSummary: bash
+          ? operationSummary(bash.operation, false)
+          : toolSummary(event.name, event.args, false),
         result: null,
         durationMs: null,
         isError: null,
@@ -427,8 +623,10 @@ function analyzeSession(loaded, options, baselines) {
       const result = event.result || {};
       const failed = result.isError === true;
       call.isError = failed;
-      call.result = options.includeEvents ? summarizeOutput(result) : null;
-      call.functionSummary = toolSummary(call.name, call.args, failed);
+      call.result = summarizeOutput(result);
+      call.functionSummary = call.name === 'Bash'
+        ? operationSummary(call.staticOperation, failed)
+        : toolSummary(call.name, call.args, failed);
       if (Number.isFinite(result.durationMs)) {
         call.durationMs = result.durationMs;
         toolMs += result.durationMs;
@@ -442,16 +640,27 @@ function analyzeSession(loaded, options, baselines) {
         toolErrors++;
         if (call.kanbanClassification === 'yes') kanbanToolErrors++;
       }
-      if (call.name === 'Read' && !failed) {
-        const path = projectPath(call.args?.path, state.cwd);
-        if (/^kanban\/threads\/[^/]+\/thread\.md$/.test(path)) {
-          threadDocuments[path] = (threadDocuments[path] || 0) + 1;
+      if (!failed) {
+        let readPath = null;
+        if (call.name === 'Read') readPath = projectPath(call.args?.path, state.cwd);
+        else if (call.name === 'Grep' && call.args?.output_mode === 'content'
+          && result.output != null && String(result.output).length > 0) {
+          readPath = projectPath(call.args?.path, state.cwd);
+        } else if (call.staticOperation?.type === 'file-read'
+          && result.output != null && String(result.output).length > 0) {
+          readPath = call.staticOperation.path;
+        }
+        if (readPath && /^kanban\/threads\/[^/]+\/thread\.md$/.test(readPath)) {
+          threadDocuments[readPath] = (threadDocuments[readPath] || 0) + 1;
         }
       }
     }
   }
 
-  const completeSteps = [...steps.values()].filter((step) => Number.isFinite(step.begin) && Number.isFinite(step.end));
+  const stepAttempts = [...steps.values()].flat();
+  const completeSteps = stepAttempts.filter((step) => Number.isFinite(step.begin) && Number.isFinite(step.end));
+  const repeatedSteps = [...steps.values()].filter((attempts) => attempts.length > 1);
+  const review = collectReviewCandidates(events, turns, state.cwd);
   const modelMs = completeSteps.length > 0
     ? completeSteps.reduce((sum, step) => sum + Math.max(0, step.end - step.begin), 0)
     : null;
@@ -490,35 +699,59 @@ function analyzeSession(loaded, options, baselines) {
     pluginVersion,
     pluginVersionNote,
     turnCount: turns.length,
+    interactiveTurnCount: userTurns + skillTurns,
+    turnCounts: {
+      total: turns.length,
+      user: userTurns,
+      skillActivation: skillTurns,
+      task: taskTurns,
+      other: otherTurns,
+    },
     turns,
     tools: {
       count: events.length,
       errors: toolErrors,
       missingResults: events.filter((event) => event.isError === null).length,
-      ambiguousKanbanClassifications: ambiguousToolCalls,
-      kanbanCount: kanbanTools,
-      kanbanErrors: kanbanToolErrors,
+      kanbanConfirmedCount: kanbanTools,
+      kanbanUnresolvedCount: ambiguousToolCalls,
+      kanbanConfirmedErrors: kanbanToolErrors,
       durationMs: timedTools > 0 ? toolMs : null,
       durationCoverage: { timed: timedTools, total: events.length },
-      kanbanDurationMs: timedKanbanTools > 0 ? kanbanToolMs : null,
-      kanbanDurationCoverage: { timed: timedKanbanTools, total: kanbanTools },
+      kanbanConfirmedDurationMs: timedKanbanTools > 0 ? kanbanToolMs : null,
+      kanbanConfirmedDurationCoverage: { timed: timedKanbanTools, total: kanbanTools },
     },
     timing: {
       sessionSpanMs: Number.isFinite(state.createdAt) && Number.isFinite(state.updatedAt)
         ? Math.max(0, state.updatedAt - state.createdAt)
         : null,
       activeTurnMs: completedTurns > 0 ? activeTurnMs : null,
-      activeTurnCoverage: { timed: completedTurns, total: turns.length },
+      activeTurnCoverage: {
+        timed: completedTurns,
+        total: userTurns + skillTurns,
+        unattributedCompletedTurns,
+      },
       modelMs,
-      modelCoverage: { timed: completeSteps.length, total: steps.size },
+      modelCoverage: { timed: completeSteps.length, total: stepAttempts.length },
+      repeatedStepAttemptCount: stepAttempts.length - steps.size,
       kanbanModelMs: null,
     },
+    repeatedSteps: repeatedSteps.map((attempts) => ({
+      turnId: attempts[0].turnId,
+      step: attempts[0].step,
+      attemptCount: attempts.length,
+      attempts,
+    })),
     tokens: {
       ...tokens,
       usageRecordCount: usageRecords.length,
     },
     costs,
-    threadDocuments,
+    threadDocuments: {
+      confirmed: threadDocuments,
+      unresolvedReadCandidateCount: review.threadReadCandidateCount,
+    },
+    reviewCandidateCount: review.candidates.length,
+    reviewCandidates: review.candidates,
     reviewRequired: {
       activeThreads: '需根据线程读取与切换证据复核，不把文档读取当作激活',
       kanbanModelMs: '无明确用途标记时不静态归并混合模型调用',
@@ -545,8 +778,10 @@ function aggregateRuns(runs) {
     errorCount: runs.length - valid.length,
     tools: valid.reduce((sum, run) => sum + run.tools.count, 0),
     toolErrors: valid.reduce((sum, run) => sum + run.tools.errors, 0),
-    kanbanTools: valid.reduce((sum, run) => sum + run.tools.kanbanCount, 0),
-    kanbanToolErrors: valid.reduce((sum, run) => sum + run.tools.kanbanErrors, 0),
+    kanbanConfirmedCount: valid.reduce((sum, run) => sum + run.tools.kanbanConfirmedCount, 0),
+    kanbanUnresolvedCount: valid.reduce((sum, run) => sum + run.tools.kanbanUnresolvedCount, 0),
+    kanbanConfirmedErrors: valid.reduce((sum, run) => sum + run.tools.kanbanConfirmedErrors, 0),
+    reviewCandidates: valid.reduce((sum, run) => sum + run.reviewCandidateCount, 0),
     uncachedInput: completeTokenRuns.length > 0 ? uncached : null,
     cachedInput: completeTokenRuns.length > 0 ? cached : null,
     output: outputRuns.length > 0 ? outputRuns.reduce((sum, run) => sum + run.tokens.output, 0) : null,

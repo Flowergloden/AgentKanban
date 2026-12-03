@@ -89,13 +89,13 @@ function wireRows({ baseline = '# 线程看板\n\n保持校准。', skillName = 
       type: 'usage.record', time: 711, model: 'test/model', usageScope: 'turn',
       usage: { inputOther: 100, inputCacheRead: 300, inputCacheCreation: 50, output: 20 },
     },
-    { type: 'prompt.completed', time: 800, durationMs: 700 },
+    { type: 'prompt.completed', time: 800, turnId: 0, durationMs: 700 },
   ];
 }
 
 async function addSession(home, {
   id, title, project = '/work/ProjectA', updatedAt, createdAt = 100,
-  lastPrompt = '合成最后输入', skillName = null, injectedBaseline,
+  lastPrompt = '合成最后输入', skillName = null, injectedBaseline, additionalRows = [],
 }) {
   const sessionDir = path.join(home, 'sessions', 'workspace', id);
   const agentHome = path.join(sessionDir, 'agents', 'main');
@@ -115,7 +115,7 @@ async function addSession(home, {
     isCustomTitle: false,
   };
   await writeFile(path.join(sessionDir, 'state.json'), JSON.stringify(state));
-  const rows = wireRows({ skillName, baseline: injectedBaseline });
+  const rows = [...wireRows({ skillName, baseline: injectedBaseline }), ...additionalRows];
   await writeFile(path.join(agentHome, 'wire.jsonl'), `${rows.map((row) => JSON.stringify(row)).join('\n')}\n`);
   await appendFile(path.join(home, 'session_index.jsonl'), `${JSON.stringify({ sessionId: id, sessionDir, workDir: project })}\n`);
 }
@@ -164,12 +164,18 @@ test('analyze 从指定 ID 单遍派生指标、事件和费用', async (t) => {
   assert.equal(run.turns[0].prompt, '合成实现任务');
   assert.equal(run.tools.count, 2);
   assert.equal(run.tools.errors, 1);
-  assert.equal(run.tools.kanbanCount, 1);
-  assert.equal(run.tools.kanbanErrors, 0);
-  assert.equal(run.tools.ambiguousKanbanClassifications, 1);
+  assert.equal(run.tools.kanbanConfirmedCount, 1);
+  assert.equal(run.tools.kanbanConfirmedErrors, 0);
+  assert.equal(run.tools.kanbanUnresolvedCount, 1);
   assert.equal(run.tools.durationMs, 30);
-  assert.equal(run.tools.kanbanDurationMs, 25);
-  assert.deepEqual(run.threadDocuments, { 'kanban/threads/0001-synthetic/thread.md': 1 });
+  assert.equal(run.tools.kanbanConfirmedDurationMs, 25);
+  assert.deepEqual(run.threadDocuments, {
+    confirmed: { 'kanban/threads/0001-synthetic/thread.md': 1 },
+    unresolvedReadCandidateCount: 0,
+  });
+  assert.equal(run.reviewCandidateCount, 1);
+  assert.equal(run.reviewCandidates[0].functionSummary, undefined);
+  assert.equal(run.toolEvents[1].functionSummary, null);
   assert.equal(run.timing.sessionSpanMs, 1000);
   assert.equal(run.timing.activeTurnMs, 700);
   assert.equal(run.timing.modelMs, 600);
@@ -230,4 +236,122 @@ test('价格 helper 保持原 CLI 计算口径', async () => {
   assert.ok(matches.length > 0);
   const model = { cost: { input: 1, cache_read: 0.5, output: 2 } };
   assert.equal(calculateCost(model, { uncached: 100, cached: 300, output: 20 }), 0.00029);
+});
+
+
+function toolPair(toolCallId, name, args, output, time) {
+  return [
+    {
+      type: 'context.append_loop_event', time,
+      event: { type: 'tool.call', turnId: 0, toolCallId, name, args },
+    },
+    {
+      type: 'context.append_loop_event', time: time + 1,
+      event: { type: 'tool.result', toolCallId, result: { output, durationMs: 5 } },
+    },
+  ];
+}
+
+test('仅确定性 shell 与线程 API 进入静态计数，其余进入复核队列', async (t) => {
+  const h = await fixture(t);
+  const additionalRows = [
+    ...toolPair('sed-read', 'Bash', {
+      command: 'sed -n \'1,15p\' "kanban/threads/0001-synthetic/thread.md"',
+    }, '# 合成正文', 900),
+    ...toolPair('cat-current', 'Bash', { command: 'cat kanban/current' }, '0001-synthetic', 910),
+    ...toolPair('thread-api', 'Bash', {
+      command: 'curl -s "http://localhost:8472/api/threads?root=synthetic"',
+    }, '{"threads":[]}', 920),
+    ...toolPair('compound-read', 'Bash', {
+      command: 'cat kanban/threads/0001-synthetic/thread.md && head -2 kanban/current',
+    }, '合成正文', 930),
+    ...toolPair('runtime-read', 'Bash', {
+      command: 'node -e "fs.readFileSync(\'kanban/threads/0001-synthetic/thread.md\')"',
+    }, '断言完成', 940),
+  ];
+  await addSession(h.home, { id: 'session_a', title: 'shell 边界', updatedAt: 1100, additionalRows });
+
+  const result = await runJson([
+    'analyze', '--kimi-home', h.home, '--session-id', 'session_a',
+    '--system-baseline', h.baseline, '--price-file', h.priceFile, '--include-events',
+  ]);
+  const run = result.runs[0];
+  assert.equal(run.tools.kanbanConfirmedCount, 4);
+  assert.equal(run.tools.kanbanUnresolvedCount, 3);
+  assert.deepEqual(run.threadDocuments, {
+    confirmed: { 'kanban/threads/0001-synthetic/thread.md': 2 },
+    unresolvedReadCandidateCount: 2,
+  });
+  assert.equal(run.reviewCandidateCount, 3);
+  assert.equal(run.toolEvents.find((event) => event.toolCallId === 'sed-read').functionSummary,
+    '读取 kanban/threads/0001-synthetic/thread.md');
+  assert.equal(run.toolEvents.find((event) => event.toolCallId === 'compound-read').functionSummary, null);
+  assert.ok(run.reviewCandidates.every((candidate) => candidate.sourceRef && candidate.result != null));
+});
+
+test('精确 Grep 正文可确认，目录与 glob 正文读取交给 Agent', async (t) => {
+  const h = await fixture(t);
+  const additionalRows = [
+    ...toolPair('grep-file', 'Grep', {
+      path: 'kanban/threads/0001-synthetic/thread.md', pattern: '目标', output_mode: 'content',
+    }, '12:合成目标', 900),
+    ...toolPair('grep-dir', 'Grep', {
+      path: 'kanban/threads', glob: 'thread.md', pattern: '目标', output_mode: 'content',
+    }, '0001-synthetic/thread.md:12:合成目标', 910),
+  ];
+  await addSession(h.home, { id: 'session_a', title: 'Grep 边界', updatedAt: 1100, additionalRows });
+
+  const result = await runJson([
+    'analyze', '--kimi-home', h.home, '--session-id', 'session_a',
+    '--system-baseline', h.baseline, '--price-file', h.priceFile,
+  ]);
+  const run = result.runs[0];
+  assert.deepEqual(run.threadDocuments, {
+    confirmed: { 'kanban/threads/0001-synthetic/thread.md': 2 },
+    unresolvedReadCandidateCount: 1,
+  });
+  assert.equal(run.reviewCandidateCount, 2);
+  assert.ok(run.reviewCandidates.some((candidate) => candidate.toolCallId === 'grep-dir'));
+});
+
+test('重复模型尝试分别计时，task 通知与 token 缺失单独呈现', async (t) => {
+  const h = await fixture(t);
+  const additionalRows = [
+    { type: 'context.append_loop_event', time: 900, event: { type: 'step.begin', turnId: 0, step: 2 } },
+    { type: 'context.append_loop_event', time: 1000, event: { type: 'step.end', turnId: 0, step: 2, finishReason: 'error' } },
+    { type: 'context.append_loop_event', time: 1100, event: { type: 'step.begin', turnId: 0, step: 2 } },
+    { type: 'context.append_loop_event', time: 1200, event: { type: 'step.end', turnId: 0, step: 2, finishReason: 'tool_use' } },
+    {
+      type: 'turn.prompt', time: 1250, turnId: 9,
+      origin: { kind: 'task', taskId: 'bash-synthetic', status: 'failed' },
+      input: [{ type: 'text', text: '后台任务失败通知' }],
+    },
+    { type: 'prompt.completed', time: 1300, turnId: 9, durationMs: 50 },
+    {
+      type: 'usage.record', time: 1301, model: 'test/model', usageScope: 'turn',
+      usage: { inputOther: 10, inputCacheCreation: 0, output: 1 },
+    },
+  ];
+  await addSession(h.home, { id: 'session_a', title: '重复与缺失', updatedAt: 1400, additionalRows });
+
+  const result = await runJson([
+    'analyze', '--kimi-home', h.home, '--session-id', 'session_a',
+    '--system-baseline', h.baseline, '--price-file', h.priceFile,
+  ]);
+  const run = result.runs[0];
+  assert.equal(run.timing.modelMs, 800);
+  assert.deepEqual(run.timing.modelCoverage, { timed: 3, total: 3 });
+  assert.equal(run.timing.repeatedStepAttemptCount, 1);
+  assert.equal(run.repeatedSteps[0].attemptCount, 2);
+  assert.equal(run.repeatedSteps[0].attempts[0].finishReason, 'error');
+  assert.deepEqual(run.turnCounts, { total: 2, user: 1, skillActivation: 0, task: 1, other: 0 });
+  assert.equal(run.interactiveTurnCount, 1);
+  assert.equal(run.timing.activeTurnMs, 700);
+  assert.deepEqual(run.timing.activeTurnCoverage, { timed: 1, total: 1, unattributedCompletedTurns: 0 });
+  assert.equal(run.tokens.uncachedInput, 110);
+  assert.equal(run.tokens.cachedInput, null);
+  assert.equal(run.tokens.cacheHitRate, null);
+  assert.equal(run.tokens.output, 21);
+  assert.deepEqual(run.tokens.fieldCoverage.inputCacheRead, { complete: 1, total: 2 });
+  assert.equal(run.costs[0].status, 'incomplete_tokens');
 });

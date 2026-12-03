@@ -78,6 +78,22 @@
         "analyze 只分析显式提供的会话 ID，不再次进行标题或工作性质过滤，无效 ID 有明确错误记录",
         "静态输出保留原始 token、缓存率分子分母、工具与计时覆盖和 source_ref，reviewRequired 字段仍需语义或人工复核"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "静态分析只保留确定性结果。简单 shell 读取和线程 API 可以按明确证据计数，但复合命令、通配符、运行时读取、模型重试语义和后台任务通知不要硬猜；未决调用交给我做批量语义复核。",
+      "expected_output": "静态输出区分 confirmed 与 unresolved，严格限制可确定的 shell 和 API 形式，逐次保留模型尝试，按 origin 拆分轮次并给出 token 字段覆盖；其余调用附证据进入 reviewCandidates，由 Agent 语义分析。",
+      "files": [],
+      "assertions": [
+        "只有字面单文件且无变量、通配符、管道、重定向和复合命令的受限 shell 读取才进入确定正文计数",
+        "字面 URL 的简单线程 API 可确定为 Kanban，任意 Bash 不因出现 kanban 或 thread.md 字样就被强行归类",
+        "Read 与精确单文件 Grep 正文可确认，目录、glob、Node/Python 读取和正文归属不明的调用进入复核队列",
+        "Kanban 指标使用 confirmed/unresolved 口径，未识别不被当成零次",
+        "相同 turnId/step 的多次模型尝试分别保留和计时，不在 Map 中覆盖，重复尝试的业务重试语义交由 Agent 判断",
+        "user、skill_activation 和 task 轮次分别统计，后台任务通知不进入交互轮次计时覆盖率",
+        "token 各字段输出完整记录数/总记录数，缺字段时合计和缓存率留空而非按零补齐",
+        "reviewCandidates 附 sourceRef、必要参数、结果摘录、轮次上下文和原因，Agent 在同份结构化结果中复核而不重扫完整日志"
+      ]
     }
   ]
 }

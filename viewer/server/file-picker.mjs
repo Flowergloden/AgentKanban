@@ -13,7 +13,7 @@ $dialog = New-Object System.Windows.Forms.OpenFileDialog
 $dialog.Multiselect = $true
 $dialog.CheckFileExists = $true
 $dialog.CheckPathExists = $true
-$dialog.InitialDirectory = $env:AGENT_KANBAN_FILE_ROOT
+$dialog.InitialDirectory = $env:AGENT_KANBAN_FILE_INITIAL_DIRECTORY
 $dialog.Title = '选择项目文件'
 $owner = New-Object System.Windows.Forms.Form
 $owner.TopMost = $true
@@ -44,7 +44,7 @@ export class FilePickerError extends Error {
   }
 }
 
-async function runPickerProcess({ rootPath, script, maxOutputBytes }) {
+async function runPickerProcess({ initialDirectory, script, maxOutputBytes }) {
   if (process.env.AGENT_KANBAN_FILE_PICKER_FIXTURE) {
     const fixture = JSON.parse(await readFile(process.env.AGENT_KANBAN_FILE_PICKER_FIXTURE, 'utf8'));
     if (fixture.delayMs) await delay(fixture.delayMs);
@@ -56,7 +56,7 @@ async function runPickerProcess({ rootPath, script, maxOutputBytes }) {
     const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-Command', script], {
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, AGENT_KANBAN_FILE_ROOT: path.resolve(rootPath) },
+      env: { ...process.env, AGENT_KANBAN_FILE_INITIAL_DIRECTORY: path.resolve(initialDirectory) },
     });
     const stdout = [];
     let outputBytes = 0;
@@ -92,10 +92,10 @@ async function runPickerProcess({ rootPath, script, maxOutputBytes }) {
   });
 }
 
-export async function selectFilesWithSystemPicker(rootPath, { runner = runPickerProcess, maxOutputBytes = DEFAULT_MAX_OUTPUT_BYTES } = {}) {
+export async function selectFilesWithSystemPicker(initialDirectory, { runner = runPickerProcess, maxOutputBytes = DEFAULT_MAX_OUTPUT_BYTES } = {}) {
   let result;
   try {
-    result = await runner({ rootPath, script: pickerScript, maxOutputBytes });
+    result = await runner({ initialDirectory, script: pickerScript, maxOutputBytes });
   } catch (error) {
     if (error instanceof FilePickerError) throw error;
     throw new FilePickerError('picker-process', `系统文件选择器执行失败：${error.message}`);

@@ -22,8 +22,8 @@ async function requireFileField(root, id, fieldKey) {
 }
 
 export async function selectFileReferences(root, id, fieldKey, { picker = selectFilesWithSystemPicker } = {}) {
-  await requireFileField(root, id, fieldKey);
-  const selected = await picker(root);
+  const { detail } = await requireFileField(root, id, fieldKey);
+  const selected = await picker(path.join(root, 'kanban', 'threads', detail.id));
   const paths = [];
   const rejected = [];
   for (const candidate of selected) {

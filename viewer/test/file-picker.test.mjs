@@ -6,7 +6,7 @@ import { FilePickerError, selectFilesWithSystemPicker } from '../server/file-pic
 const root = path.resolve('C:\\项目 root');
 const runnerReturning = (stdout) => async () => ({ stdout, stderr: '' });
 
-test('系统选择器使用 STA WinForms、多选与项目根初始目录，并返回合法多选', async () => {
+test('系统选择器使用 STA WinForms、多选与指定初始目录，并返回合法多选', async () => {
   let invocation;
   const selected = ['C:\\项目 root\\docs\\a.md', 'C:\\项目 root\\docs\\中文 空格.txt'];
   const paths = await selectFilesWithSystemPicker(root, {
@@ -16,10 +16,10 @@ test('系统选择器使用 STA WinForms、多选与项目根初始目录，并�
     },
   });
   assert.deepEqual(paths, selected);
-  assert.equal(invocation.rootPath, root);
+  assert.equal(invocation.initialDirectory, root);
   assert.match(invocation.script, /OpenFileDialog/);
   assert.match(invocation.script, /Multiselect = \$true/);
-  assert.match(invocation.script, /AGENT_KANBAN_FILE_ROOT/);
+  assert.match(invocation.script, /AGENT_KANBAN_FILE_INITIAL_DIRECTORY/);
   assert.match(invocation.script, /UTF8Encoding/);
   assert.match(invocation.script, /TopMost = \$true/);
   assert.match(invocation.script, /ShowDialog\(\$owner\)/);

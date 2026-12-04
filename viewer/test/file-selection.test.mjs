@@ -6,6 +6,8 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { withServer, skipUnlessFileSymlink } from './fixture.mjs';
 import { defaultSchema } from '../server/schema.mjs';
+import { selectFileReferences } from '../server/file-references.mjs';
+import * as threads from '../server/threads.mjs';
 
 const json = (method, value, headers = {}) => ({ method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(value) });
 
@@ -38,6 +40,25 @@ async function fileProject(url, dir) {
 }
 
 const select = (url, root, id, fieldKey = 'artifacts', headers) => fetch(url + '/api/thread/file-selection', json('POST', { root, id, fieldKey }, headers));
+
+test('系统选择器以当前线程目录为初始目录', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-picker-thread-dir-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await threads.ensureLayout(root);
+  const schema = defaultSchema();
+  schema.fields.push({ key: 'artifacts', label: '项目文件', type: 'file', description: '文件。' });
+  await writeFile(path.join(root, 'kanban', 'thread.schema.json'), JSON.stringify(schema));
+  const { id } = await threads.create(root, '文件选择', 'file-selection');
+  let initialDirectory;
+  const result = await selectFileReferences(root, id, 'artifacts', {
+    picker: async (directory) => {
+      initialDirectory = directory;
+      return [];
+    },
+  });
+  assert.equal(initialDirectory, path.join(root, 'kanban', 'threads', id));
+  assert.deepEqual(result, { paths: [] });
+});
 
 test('合法多选与取消返回路径且不写卷宗', async (t) => {
   await withPicker(t, async ({ url, dir, select: setSelection }) => {

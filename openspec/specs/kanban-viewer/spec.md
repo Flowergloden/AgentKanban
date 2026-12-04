@@ -475,12 +475,17 @@ Kimi 插件 SHALL 保留 /kanban:open 及等价 skill；Codex 与 Claude Code SH
 
 ### Requirement: 线程重命名接口
 
-服务 SHALL 提供线程重命名接口：请求携带线程标识与新 slug。新 slug MUST 为 kebab-case（小写字母、数字、连字符）且 MUST NOT 为保留字 `unnamed-pending`，违反时返回错误且不改动任何文件。新 slug 与其他现有线程的 slug 冲突时 MUST 返回错误且不改动。校验通过时 SHALL 将线程目录更名为`序号-新slug`（序号部分保持不变），卷宗内容一字不改；被改名线程为当前活跃线程时 SHALL 同步将 `kanban/current` 更新为新标识，非活跃线程时 MUST NOT 改动 `kanban/current`。线程不存在时返回明确状态。
+服务 SHALL 提供线程重命名接口：请求携带线程标识与新 slug。新 slug MUST 为 kebab-case（小写字母、数字、连字符）且 MUST NOT 为保留字 `unnamed-pending`，违反时返回错误且不改动任何文件。新 slug 与其他现有线程的 slug 冲突时 MUST 返回错误且不改动。校验通过时 SHALL 将线程目录更名为`序号-新slug`（序号部分保持不变），并将所有线程 file 字段中指向被改名目录的路径同步替换为新目录路径；除这些路径外，卷宗内容保持不变。被改名线程为当前活跃线程时 SHALL 同步将 `kanban/current` 更新为新标识，非活跃线程时 MUST NOT 改动 `kanban/current`。线程不存在时返回明确状态。
 
 #### Scenario: 重命名待命名线程
 
-- **WHEN** 将线程 `0003-unnamed-pending` 重命名为 `ergonomic-improvements`
+- **WHEN** 将不含旧目录文件引用的线程 `0003-unnamed-pending` 重命名为 `ergonomic-improvements`
 - **THEN** 线程目录变为 `0003-ergonomic-improvements`，序号 `0003` 不变，`thread.md` 内容不变
+
+#### Scenario: 重命名同步文件引用路径
+
+- **WHEN** 任意线程的 file 字段引用被改名线程目录内的文件
+- **THEN** 引用路径中的旧线程目录标识替换为新标识，其他路径、字段注释与卷宗内容保持不变
 
 #### Scenario: 重命名活跃线程同步 current
 
@@ -1093,7 +1098,12 @@ Live Preview SHALL 以 Markdown 原文作为唯一提交内容，用户操作 SH
 
 ### Requirement: 系统文件选择与项目范围校验
 
-看板 SHALL 通过本地服务调用 Windows 系统文件选择器添加文件，支持多选并以项目根为初始目录。服务 SHALL 仅对已注册项目和合法 file 字段启动选择器，逐项验证选择结果为实际位于项目内的普通文件。合法结果 SHALL 转为 `/` 分隔的相对路径；任一结果无效时 MUST 整批拒绝并返回全部错误路径，取消 MUST 返回空列表且不写盘。
+看板 SHALL 通过本地服务调用 Windows 系统文件选择器添加文件，支持多选并以正在编辑的线程目录为初始目录。服务 SHALL 仅对已注册项目和合法 file 字段启动选择器，逐项验证选择结果为实际位于项目内的普通文件。合法结果 SHALL 转为 `/` 分隔的相对路径；任一结果无效时 MUST 整批拒绝并返回全部错误路径，取消 MUST 返回空列表且不写盘。
+
+#### Scenario: 选择器默认打开当前线程目录
+
+- **WHEN** 用户在线程详情或表格中打开某个 file 字段的系统选择器
+- **THEN** 对话框以该线程的 `kanban/threads/<线程标识>` 目录为初始目录，不以项目根或其他线程目录替代
 
 #### Scenario: 选择多个合法文件
 

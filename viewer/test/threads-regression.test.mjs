@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import * as threads from '../server/threads.mjs';
+import { defaultSchema } from '../server/schema.mjs';
 
 test('new thread document keeps schema shape and never injects the human note', async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-threads-regression-'));
@@ -39,6 +40,36 @@ test('unnamed-pending rename syncs active pointer and keeps document parseable',
   const updated = await readFile(path.join(root, 'kanban', 'threads', id, 'thread.md'), 'utf8');
   assert.equal(threads.parseThread(updated).errors.length, 0);
   assert.deepEqual((await threads.parseList(root)).threads.map((entry) => entry.id), [id]);
+});
+
+test('rename updates file references to the moved directory in every thread', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-threads-rename-files-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await threads.ensureLayout(root);
+  const schema = defaultSchema();
+  schema.fields.push({ key: 'artifacts', label: '项目文件', type: 'file', description: '文件。' });
+  await writeFile(path.join(root, 'kanban', 'thread.schema.json'), JSON.stringify(schema));
+  const target = await threads.create(root, '待命名线程', undefined);
+  const referencing = await threads.create(root, '引用方', 'referencing');
+  const oldPrefix = `kanban/threads/${target.id}/`;
+  await writeFile(path.join(root, 'kanban', 'threads', target.id, '附件.txt'), '附件正文');
+
+  const targetDetail = await threads.getThread(root, target.id);
+  await threads.updateField(root, target.id, 'artifacts', [oldPrefix + '附件.txt', 'docs/unchanged.txt'], targetDetail.fingerprint);
+  const referencingDetail = await threads.getThread(root, referencing.id);
+  await threads.updateField(root, referencing.id, 'artifacts', [oldPrefix + '附件.txt', `kanban/threads/${target.id}-archive/附件.txt`], referencingDetail.fingerprint);
+  const targetFile = path.join(root, 'kanban', 'threads', target.id, 'thread.md');
+  const referencingFile = path.join(root, 'kanban', 'threads', referencing.id, 'thread.md');
+  const targetText = await readFile(targetFile, 'utf8');
+  await writeFile(targetFile, targetText.replace('<!-- kanban:field=artifacts -->', '<!-- kanban:field=artifacts -->\n<!-- 保留字段说明 -->').replaceAll('\n', '\r\n'));
+  const targetBefore = await readFile(targetFile, 'utf8');
+  const referencingBefore = await readFile(referencingFile, 'utf8');
+
+  const renamed = await threads.rename(root, target.id, 'named-thread');
+  const newPrefix = `kanban/threads/${renamed.id}/`;
+  assert.equal(await readFile(path.join(root, 'kanban', 'threads', renamed.id, 'thread.md'), 'utf8'), targetBefore.replaceAll(oldPrefix, newPrefix));
+  assert.equal(await readFile(referencingFile, 'utf8'), referencingBefore.replaceAll(oldPrefix, newPrefix));
+  assert.equal(await readFile(path.join(root, 'kanban', 'threads', renamed.id, '附件.txt'), 'utf8'), '附件正文');
 });
 
 test('blank slug uses agent naming for both English and Chinese titles', async (t) => {

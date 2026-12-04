@@ -386,7 +386,56 @@ async function p4FstatOrThrow(root, file) {
   return r;
 }
 
-// 线程重命名：目录更名为 `序号-新slug`，活跃线程同步更新 kanban/current
+function rewriteMovedFileReferences(text, schema, oldId, newId) {
+  const oldPrefix = `kanban/threads/${oldId}/`;
+  const newPrefix = `kanban/threads/${newId}/`;
+  const parsed = parseDocument(text, schema);
+  const fileSections = new Map();
+  for (const section of parsed.sections) {
+    const field = schema.fields.find((item) => item.key === section.assignedKey);
+    if (field?.type === 'file') fileSections.set(section.headingLine, field);
+  }
+  if (fileSections.size === 0) return text;
+  const lines = text.split(/\r?\n/);
+  let fileField = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    if (lines[index].startsWith('## ')) {
+      fileField = fileSections.get(index) || null;
+      continue;
+    }
+    if (!fileField) continue;
+    const match = lines[index].match(/^(\s*-\s*)(.*?)(\s*)$/);
+    if (!match) continue;
+    const values = parseField(lines[index], fileField);
+    if (values.length !== 1 || !values[0].startsWith(oldPrefix)) continue;
+    lines[index] = `${match[1]}${newPrefix}${values[0].slice(oldPrefix.length)}${match[3]}`;
+  }
+  return lines.join(text.includes('\r\n') ? '\r\n' : '\n');
+}
+
+async function collectMovedFileReferenceUpdates(root, entries, oldId, newId) {
+  const schema = await loadSchema(root);
+  if (!schema.fields.some((field) => field.type === 'file')) return [];
+  const updates = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    let text;
+    try {
+      text = await fs.readFile(path.join(threadsDir(root), entry.name, 'thread.md'), 'utf8');
+    } catch {
+      continue;
+    }
+    const updated = rewriteMovedFileReferences(text, schema, oldId, newId);
+    if (updated === text) continue;
+    updates.push({
+      file: path.join(threadsDir(root), entry.name === oldId ? newId : entry.name, 'thread.md'),
+      content: updated,
+    });
+  }
+  return updates;
+}
+
+// 线程重命名：目录更名为 `序号-新slug`，同步文件引用与活跃线程指针
 export async function rename(root, id, newSlug) {
   newSlug = typeof newSlug === 'string' ? newSlug.trim() : '';
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(newSlug)) {
@@ -415,6 +464,7 @@ export async function rename(root, id, newSlug) {
       throw new ThreadError('conflict', `slug 已被占用：${newSlug}（${entry.name}）`);
     }
   }
+  const referenceUpdates = await collectMovedFileReferenceUpdates(root, entries, id, newId);
   const activeId = await readActiveId(root);
   // 先改目录后写 current，保证 current 不会短暂指向缺失目录
   const newDir = path.join(threadsDir(root), newId);
@@ -438,6 +488,9 @@ export async function rename(root, id, newSlug) {
     }
   } else {
     await fs.rename(dir, newDir);
+  }
+  for (const update of referenceUpdates) {
+    await checkedWrite(root, update.file, update.content);
   }
   if (activeId === id) {
     await ensureLayout(root);

@@ -114,12 +114,46 @@ test('standalone mjs reader works from a spaced Unicode plugin path without embe
   const file = run('file', 'docs/a 文件.txt');
   assert.equal(file.status, 0, file.stderr);
   assert.match(file.stdout, /文件正文/);
-  assert.equal(run('file', '../outside.txt').status, 1);
+  const outside = run('file', '../outside.txt');
+  assert.equal(outside.status, 1);
+  assert.match(outside.stderr, /KANBAN_INVALID_FILE_REFERENCE: 非法文件引用/);
+
+  const current = path.join(root, 'kanban', 'current');
+  await writeFile(current, '');
+  const noActive = run('active');
+  assert.equal(noActive.status, 0, noActive.stderr);
+  assert.match(noActive.stdout, /KANBAN_NO_ACTIVE_THREAD: 无活跃线程/);
+  await rm(current);
+  const noPointer = run('active');
+  assert.equal(noPointer.status, 0, noPointer.stderr);
+  assert.match(noPointer.stdout, /KANBAN_NO_ACTIVE_THREAD: 无活跃线程/);
+  await writeFile(current, '0001');
+
+  const missingThread = run('thread', '9999');
+  assert.equal(missingThread.status, 1);
+  assert.match(missingThread.stderr, /KANBAN_THREAD_NOT_FOUND: 线程 9999 不存在/);
+  const invalidThread = run('thread', 'invalid');
+  assert.equal(invalidThread.status, 1);
+  assert.match(invalidThread.stderr, /KANBAN_INVALID_THREAD_ID: 非法线程标识/);
+  const missingFile = run('file', 'docs/missing.txt');
+  assert.equal(missingFile.status, 1);
+  assert.match(missingFile.stderr, /KANBAN_FILE_NOT_FOUND: 文件不存在：docs\/missing.txt/);
+  const directory = run('file', 'docs');
+  assert.equal(directory.status, 1);
+  assert.match(directory.stderr, /KANBAN_FILE_NOT_REGULAR: 不是普通文件：docs/);
+
+  const threadFile = path.join(root, 'kanban', 'threads', '0001-active', 'thread.md');
+  const threadText = await readFile(threadFile, 'utf8');
+  await rm(threadFile);
+  const missingDocument = run('thread', '0001-active');
+  await writeFile(threadFile, threadText);
+  assert.equal(missingDocument.status, 1);
+  assert.match(missingDocument.stderr, /KANBAN_THREAD_NOT_FOUND: 线程 0001-active 的卷宗不存在/);
 
   await mkdir(path.join(root, 'kanban', 'threads', '0001-duplicate'));
   const conflict = run('active');
   assert.equal(conflict.status, 1);
-  assert.match(conflict.stderr, /匹配 2 个目录/);
+  assert.match(conflict.stderr, /KANBAN_THREAD_ID_CONFLICT: 线程 ID 0001 不唯一，匹配 2 个目录/);
 });
 
 test('reader and manual init refresh legacy thread comments before use', async (t) => {

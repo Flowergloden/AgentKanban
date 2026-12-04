@@ -21,6 +21,8 @@ status: 完成
 
 - 2026-09-26：修复注册表 Windows 路径重复问题——同一 root 曾被以 "\" 与 "/" 两种形式各存一份。`server.mjs` 新增 `normalizeRoot()`（统一转 "/"），覆盖三处写入点（loadRegistry、/api/register、/api/heartbeat）；loadRegistry 对归一化后的重复 key 按 max(lastSeen) 合并并立即落盘。已实测：杀掉旧服务后由 ensure 拉起的注册表只剩 "/" 形式单一条目，heartbeat 续写不再生成分身。
 
+- 2026-12-04：所有弹窗统一增加 90vh 最大总高度（含内边距），内容超出时在窗口内纵向滚动；新增样式回归测试，相关测试 5/5 通过，并用 35 个项目的管理窗口实测滚动到底部操作区。全量测试 284/289 通过，其余 5 项均为 Windows 符号链接 realpath UNKNOWN 错误，本次修改不涉及相关代码。
+
 ## 决策
 
 - **决定**：否决方案一（以插件形式嵌入 kimi-code 窗口，提供侧边栏按钮/webview）。

@@ -6,6 +6,15 @@ import { viewsForSchema } from '../web/view-state.js';
 
 const source = (name) => readFile(new URL(`../web/${name}`, import.meta.url), 'utf8');
 
+test('所有弹窗限制总高度，内容超出时在窗口内滚动', async () => {
+  const text = await source('index.html');
+  const modal = text.match(/\.modal\s*\{([^}]*)\}/)?.[1];
+  assert.ok(modal);
+  assert.match(modal, /max-height:\s*90vh/);
+  assert.match(modal, /overflow-y:\s*auto/);
+  assert.match(modal, /box-sizing:\s*border-box/);
+});
+
 test('表格与详情对四种字段类型显式分派，file 使用专用控件', async () => {
   for (const name of ['views-table.js', 'detail.js']) {
     const text = await source(name);

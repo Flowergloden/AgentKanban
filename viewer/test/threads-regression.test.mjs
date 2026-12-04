@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as threads from '../server/threads.mjs';
 
-test('thread document shape, unnamed-pending rename, active pointer and human note do not regress', async (t) => {
+test('new thread document keeps schema shape and never injects the human note', async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-threads-regression-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const layout = await threads.ensureLayout(root);
@@ -20,6 +20,15 @@ test('thread document shape, unnamed-pending rename, active pointer and human no
   for (const heading of ['# 测试线程', 'status: 立项', '## 目标', '## 已完成的工作', '## 决策', '## Changes'])
     assert.ok(before.includes(heading), `missing ${heading}`);
   assert.ok(!before.includes('人类私有内容'));
+  assert.equal(await readFile(note, 'utf8'), '人类私有内容：不可注入');
+  assert.deepEqual((await threads.parseList(root)).threads.map((entry) => entry.id), [created.id]);
+});
+
+test('unnamed-pending rename syncs active pointer and keeps document parseable', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-threads-rename-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await threads.ensureLayout(root);
+  const created = await threads.create(root, '测试线程', undefined, '检查格式');
   await threads.setActive(root, created.id);
   const renamed = await threads.rename(root, created.id, 'test-thread');
   const id = typeof renamed === 'string' ? renamed : renamed.id;
@@ -29,7 +38,6 @@ test('thread document shape, unnamed-pending rename, active pointer and human no
   await threads.updateSection(root, id, '已完成的工作', '- 2026-09-28 验证格式', detail.fingerprint);
   const updated = await readFile(path.join(root, 'kanban', 'threads', id, 'thread.md'), 'utf8');
   assert.equal(threads.parseThread(updated).errors.length, 0);
-  assert.equal(await readFile(note, 'utf8'), '人类私有内容：不可注入');
   assert.deepEqual((await threads.parseList(root)).threads.map((entry) => entry.id), [id]);
 });
 

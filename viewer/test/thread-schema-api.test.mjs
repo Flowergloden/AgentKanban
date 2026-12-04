@@ -92,7 +92,7 @@ test('通用字段接口支持 file 创建、空值投影、保存、非法值�
   });
 });
 
-test('通用字段接口支持三类写入、缺字段补建、409 与输入校验', async (t) => {
+test('通用字段接口支持三类写入与缺字段补建', async (t) => {
   await withServer(t, async ({ url, dir }) => {
     const root = await registeredProject(url, dir);
     const created = await (await fetch(url + '/api/threads', json('POST', { root, title: '写字段', slug: 'write-fields' }))).json();
@@ -117,6 +117,27 @@ test('通用字段接口支持三类写入、缺字段补建、409 与输入校�
     assert.deepEqual(detail.fields.dependencies.value, ['0009', '0002']);
     assert.deepEqual(detail.sections['依赖'].match(/\d{4}/g), ['0009', '0002']);
 
+    const schema = defaultSchema();
+    schema.fields.push({ key: 'owner', label: '负责人', type: 'select', description: '负责人。', options: ['甲', '乙'], default: '甲' });
+    await writeFile(path.join(root, 'kanban', 'thread.schema.json'), JSON.stringify(schema));
+    detail = await get();
+    assert.equal(detail.fields.owner.missing, true);
+    response = await put({ fieldKey: 'owner', value: '乙', fingerprint: detail.fingerprint });
+    assert.equal(response.status, 200);
+    assert.match(await readFile(file, 'utf8'), /## 负责人\n\n<!-- kanban:field=owner -->[\s\S]*\n乙\n$/);
+  });
+});
+
+test('通用字段接口输入校验、409 与请求守卫均不写盘', async (t) => {
+  await withServer(t, async ({ url, dir }) => {
+    const root = await registeredProject(url, dir);
+    const created = await (await fetch(url + '/api/threads', json('POST', { root, title: '守卫字段', slug: 'guard-fields' }))).json();
+    const id = created.id;
+    const file = path.join(root, 'kanban', 'threads', id, 'thread.md');
+    const get = () => fetch(`${url}/api/thread?root=${encodeURIComponent(root)}&id=${id}`).then((response) => response.json());
+    const put = (body, headers) => fetch(url + '/api/thread/field', json('PUT', { root, id, ...body }, headers));
+
+    const detail = await get();
     const beforeInvalid = await readFile(file, 'utf8');
     for (const body of [
       { fieldKey: 'unknown', value: 'x', fingerprint: detail.fingerprint },
@@ -132,17 +153,9 @@ test('通用字段接口支持三类写入、缺字段补建、409 与输入校�
     assert.equal(conflict.status, 409);
     assert.equal(await readFile(file, 'utf8'), beforeInvalid);
 
-    const schema = defaultSchema();
-    schema.fields.push({ key: 'owner', label: '负责人', type: 'select', description: '负责人。', options: ['甲', '乙'], default: '甲' });
-    await writeFile(path.join(root, 'kanban', 'thread.schema.json'), JSON.stringify(schema));
-    detail = await get();
-    assert.equal(detail.fields.owner.missing, true);
-    response = await put({ fieldKey: 'owner', value: '乙', fingerprint: detail.fingerprint });
-    assert.equal(response.status, 200);
-    assert.match(await readFile(file, 'utf8'), /## 负责人\n\n<!-- kanban:field=owner -->[\s\S]*\n乙\n$/);
-
     assert.equal((await fetch(url + '/api/thread/field', { method: 'PUT', body: '{}' })).status, 415);
     assert.equal((await put({ fieldKey: 'status', value: '完成', fingerprint: detail.fingerprint }, { origin: 'https://evil.example' })).status, 403);
+    assert.equal(await readFile(file, 'utf8'), beforeInvalid);
   });
 });
 

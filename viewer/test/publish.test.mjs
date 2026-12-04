@@ -163,8 +163,10 @@ test('最新提交已更新版本号时，显式版本参数仍按指定版本�
 test('tag 已存在时中止', async (t) => {
   const { repo } = await fixtureRepo(t);
   await git(repo, ['tag', '-a', 'v0.2.18', '-m', 'occupied']);
+  const head = await git(repo, ['rev-parse', 'HEAD']);
   await assert.rejects(publish({ repo, version: undefined, confirm: async () => true }), /tag v0\.2\.18 已存在/);
   assert.equal(await currentVersion(repo), '0.2.17');
+  assert.equal(await git(repo, ['rev-parse', 'HEAD']), head); // 拒绝路径零提交
 });
 
 test('同名 tag 指向其他提交时仍中止', async (t) => {

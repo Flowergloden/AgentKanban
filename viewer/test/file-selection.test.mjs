@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promis
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { withServer } from './fixture.mjs';
+import { withServer, skipUnlessFileSymlink } from './fixture.mjs';
 import { defaultSchema } from '../server/schema.mjs';
 
 const json = (method, value, headers = {}) => ({ method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(value) });
@@ -57,28 +57,47 @@ test('合法多选与取消返回路径且不写卷宗', async (t) => {
   });
 });
 
-test('混合选择、目录、缺失与越界链接整批 422 并聚合错误', async (t) => {
+test('混合选择、目录与缺失整批 422 并聚合错误', async (t) => {
   await withPicker(t, async ({ url, dir, select: setSelection }) => {
     const { root, id, file } = await fileProject(url, dir);
     const outside = path.join(dir, 'outside.txt');
     const missing = path.join(root, 'docs', 'missing.txt');
     const directory = path.join(root, 'docs');
-    const link = path.join(root, 'docs', 'escape.txt');
     await writeFile(outside, 'outside');
-    await symlink(outside, link, 'file');
     const before = await readFile(file, 'utf8');
-    await setSelection({ paths: [path.join(root, 'docs', 'a.md'), outside, missing, directory, link] });
+    await setSelection({ paths: [path.join(root, 'docs', 'a.md'), outside, missing, directory] });
 
     const response = await select(url, root, id);
     assert.equal(response.status, 422);
     const result = await response.json();
     assert.equal(result.code, 'selection-rejected');
     assert.equal(result.paths, undefined);
-    assert.deepEqual(result.rejected.map((item) => item.path), [outside, missing, directory, link]);
+    assert.deepEqual(result.rejected.map((item) => item.path), [outside, missing, directory]);
     assert.match(result.rejected[0].reason, /项目内/);
     assert.match(result.rejected[1].reason, /不存在/);
     assert.match(result.rejected[2].reason, /普通文件/);
-    assert.match(result.rejected[3].reason, /项目内/);
+    assert.equal(await readFile(file, 'utf8'), before);
+  });
+});
+
+test('越界符号链接选择整批 422 且不写卷宗', async (t) => {
+  if (!(await skipUnlessFileSymlink(t))) return;
+  await withPicker(t, async ({ url, dir, select: setSelection }) => {
+    const { root, id, file } = await fileProject(url, dir);
+    const outside = path.join(dir, 'outside.txt');
+    const link = path.join(root, 'docs', 'escape.txt');
+    await writeFile(outside, 'outside');
+    await symlink(outside, link, 'file');
+    const before = await readFile(file, 'utf8');
+    await setSelection({ paths: [path.join(root, 'docs', 'a.md'), link] });
+
+    const response = await select(url, root, id);
+    assert.equal(response.status, 422);
+    const result = await response.json();
+    assert.equal(result.code, 'selection-rejected');
+    assert.equal(result.paths, undefined);
+    assert.deepEqual(result.rejected.map((item) => item.path), [link]);
+    assert.match(result.rejected[0].reason, /项目内/);
     assert.equal(await readFile(file, 'utf8'), before);
   });
 });

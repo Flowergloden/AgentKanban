@@ -71,7 +71,7 @@ test('合并结果绝不包含冲突标记', () => {
     const result = mergeDocuments(base, local, remote);
     if (!result.conflict) {
       assert.ok(!result.content.includes('<<<<<<<'), '不得含 <<<<<<<');
-      assert.ok(!/^(=+)$/m.test(result.content) || true);
+      assert.ok(!/^={7}$/m.test(result.content), '不得含 ======= 冲突标记行');
       assert.ok(!result.content.includes('>>>>>>>'), '不得含 >>>>>>>');
     }
   }

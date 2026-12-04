@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promis
 import os from 'node:os';
 import path from 'node:path';
 import { MAX_FILE_TEXT_BYTES, normalizeFilePath, readProjectTextFile, resolveProjectFile, resolveSelectedFile } from '../server/file-paths.mjs';
+import { skipUnlessFileSymlink } from './fixture.mjs';
 
 test('相对路径统一分隔符、合并重复分隔符并保留中文与空格', () => {
   assert.equal(normalizeFilePath('docs\\指南//final draft.md'), 'docs/指南/final draft.md');
@@ -52,6 +53,7 @@ test('项目包含检查拒绝缺失文件、目录与项目外选择', async (t
 });
 
 test('项目内符号链接指向外部文件时拒绝访问', async (t) => {
+  if (!(await skipUnlessFileSymlink(t))) return;
   const dir = await mkdtemp(path.join(os.tmpdir(), 'kanban-file-paths-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const root = path.join(dir, 'root');
@@ -59,21 +61,14 @@ test('项目内符号链接指向外部文件时拒绝访问', async (t) => {
   const outside = path.join(dir, 'outside.txt');
   await writeFile(outside, 'secret');
   const link = path.join(root, 'escape.txt');
-  try {
-    await symlink(outside, link, 'file');
-  } catch (error) {
-    if (error.code === 'EPERM' || error.code === 'EACCES') {
-      t.skip(`当前环境不允许创建文件符号链接：${error.code}`);
-      return;
-    }
-    throw error;
-  }
+  await symlink(outside, link, 'file');
 
   await assert.rejects(resolveProjectFile(root, 'escape.txt'), { code: 'outside-project' });
   await assert.rejects(resolveSelectedFile(root, link), { code: 'outside-project' });
 });
 
 test('项目内符号链接指向项目内文件时允许访问', async (t) => {
+  if (!(await skipUnlessFileSymlink(t))) return;
   const dir = await mkdtemp(path.join(os.tmpdir(), 'kanban-file-paths-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const root = path.join(dir, 'root');
@@ -81,15 +76,7 @@ test('项目内符号链接指向项目内文件时允许访问', async (t) => {
   const target = path.join(root, 'target.txt');
   await writeFile(target, 'ok');
   const link = path.join(root, 'link.txt');
-  try {
-    await symlink(target, link, 'file');
-  } catch (error) {
-    if (error.code === 'EPERM' || error.code === 'EACCES') {
-      t.skip(`当前环境不允许创建文件符号链接：${error.code}`);
-      return;
-    }
-    throw error;
-  }
+  await symlink(target, link, 'file');
 
   const resolved = await resolveProjectFile(root, 'link.txt');
   assert.equal(resolved.path, 'link.txt');
@@ -117,29 +104,35 @@ test('有界文本读取支持中文与恰好 1 MiB，拒绝超限、非法 UTF-
   await assert.rejects(readProjectTextFile(dir, 'nul.bin'), { code: 'nul-content' });
 });
 
-test('文本读取拒绝缺失、目录与符号链接越界，且不返回正文', async (t) => {
+test('文本读取拒绝缺失与目录，且不返回正文', async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'kanban-file-read-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const root = path.join(dir, 'root');
   await mkdir(path.join(root, 'docs'), { recursive: true });
-  const outside = path.join(dir, 'secret.txt');
-  await writeFile(outside, 'secret');
-  const link = path.join(root, 'escape.txt');
-  try {
-    await symlink(outside, link, 'file');
-  } catch (error) {
-    if (error.code === 'EPERM' || error.code === 'EACCES') {
-      t.skip(`当前环境不允许创建文件符号链接：${error.code}`);
-      return;
-    }
-    throw error;
-  }
 
-  for (const [filePath, code] of [['missing.txt', 'not-found'], ['docs', 'not-file'], ['escape.txt', 'outside-project']]) {
+  for (const [filePath, code] of [['missing.txt', 'not-found'], ['docs', 'not-file']]) {
     await assert.rejects(readProjectTextFile(root, filePath), (error) => {
       assert.equal(error.code, code);
       assert.equal(error.content, undefined);
       return true;
     });
   }
+});
+
+test('文本读取拒绝符号链接越界，且不返回正文', async (t) => {
+  if (!(await skipUnlessFileSymlink(t))) return;
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'kanban-file-read-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const root = path.join(dir, 'root');
+  await mkdir(root);
+  const outside = path.join(dir, 'secret.txt');
+  await writeFile(outside, 'secret');
+  const link = path.join(root, 'escape.txt');
+  await symlink(outside, link, 'file');
+
+  await assert.rejects(readProjectTextFile(root, 'escape.txt'), (error) => {
+    assert.equal(error.code, 'outside-project');
+    assert.equal(error.content, undefined);
+    return true;
+  });
 });

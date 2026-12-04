@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { withServer } from './fixture.mjs';
+import { withServer, skipUnlessFileSymlink } from './fixture.mjs';
 import { defaultSchema } from '../server/schema.mjs';
 
 const json = (method, value) => ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });
 
-async function previewProject(url, dir) {
+async function previewProject(url, dir, { withEscapeLink = false } = {}) {
   const root = path.join(dir, '预览 项目');
   await mkdir(path.join(root, 'docs'), { recursive: true });
   await fetch(url + '/api/register', json('POST', { root }));
@@ -18,15 +18,18 @@ async function previewProject(url, dir) {
   await writeFile(path.join(root, 'docs', 'note.txt'), '<b>原文</b>');
   await writeFile(path.join(root, 'docs', 'secret.txt'), '不应读取');
   await writeFile(path.join(root, 'docs', 'large.txt'), Buffer.alloc(1024 * 1024 + 1, 97));
-  const outside = path.join(dir, 'outside.txt');
-  await writeFile(outside, '项目外秘密');
-  await symlink(outside, path.join(root, 'docs', 'escape.md'), 'file');
 
   const schema = defaultSchema();
   schema.fields.push({
     key: 'artifacts', label: '项目文件', type: 'file', description: '文件。',
-    default: ['docs/a.md', 'docs/b.markdown', 'docs/note.txt', 'docs/missing.md', 'docs', 'docs/escape.md', 'docs/large.txt'],
+    default: ['docs/a.md', 'docs/b.markdown', 'docs/note.txt', 'docs/missing.md', 'docs', 'docs/large.txt'],
   });
+  if (withEscapeLink) {
+    const outside = path.join(dir, 'outside.txt');
+    await writeFile(outside, '项目外秘密');
+    await symlink(outside, path.join(root, 'docs', 'escape.md'), 'file');
+    schema.fields.at(-1).default.push('docs/escape.md');
+  }
   await writeFile(path.join(root, 'kanban', 'thread.schema.json'), JSON.stringify(schema));
   const created = await (await fetch(url + '/api/threads', json('POST', { root, title: '文件预览', slug: 'file-preview' }))).json();
   return { root, id: created.id, file: path.join(root, 'kanban', 'threads', created.id, 'thread.md') };
@@ -53,7 +56,7 @@ test('按需预览 Markdown 与其他文本，分类正确且响应 no-store', a
   });
 });
 
-test('未注册项目、未登记路径、字段不匹配与实际越界均不返回正文', async (t) => {
+test('未注册项目、未登记路径、字段不匹配与非法路径均不返回正文', async (t) => {
   await withServer(t, async ({ url, dir }) => {
     const { root, id } = await previewProject(url, dir);
     for (const [targetRoot, fieldKey, filePath, status, code] of [
@@ -61,7 +64,6 @@ test('未注册项目、未登记路径、字段不匹配与实际越界均不�
       [root, 'artifacts', 'docs/secret.txt', 403, 'file-not-registered'],
       [root, 'goal', 'docs/a.md', 400, 'bad-request'],
       [root, 'artifacts', '../outside.txt', 400, 'invalid-path'],
-      [root, 'artifacts', 'docs/escape.md', 403, 'outside-project'],
     ]) {
       const response = await preview(url, targetRoot, id, fieldKey, filePath);
       assert.equal(response.status, status);
@@ -71,6 +73,20 @@ test('未注册项目、未登记路径、字段不匹配与实际越界均不�
       assert.equal(result.content, undefined);
       assert.ok(result.error);
     }
+  });
+});
+
+test('已登记路径实际越界（符号链接逃逸）不返回正文', async (t) => {
+  if (!(await skipUnlessFileSymlink(t))) return;
+  await withServer(t, async ({ url, dir }) => {
+    const { root, id } = await previewProject(url, dir, { withEscapeLink: true });
+    const response = await preview(url, root, id, 'artifacts', 'docs/escape.md');
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const result = await response.json();
+    assert.equal(result.code, 'outside-project');
+    assert.equal(result.content, undefined);
+    assert.ok(result.error);
   });
 });
 

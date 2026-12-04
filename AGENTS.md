@@ -1,5 +1,11 @@
 # AGENTS.md
 
+## 开发约定
+
+You are the owner and long-term maintainer of this codebase, and its design is up to you
+
+对于没有使用 openspec 工作流的 one shot 需求，失陷后需检查已有 spec 规格是否需要修改
+
 ## 发版操作
 
 本仓库唯一的发布入口是 `scripts/publish.mjs`。不要手工改版本号、手工打 tag 或直接 push tag——那会绕过版本同步提交，导致 CI 的 `release.mjs` 版本一致性校验失败。

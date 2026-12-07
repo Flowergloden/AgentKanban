@@ -19,7 +19,7 @@
 
 ## 约定一：会话开始时的线程校准
 
-会话开始阶段在项目根目录执行 `node "<插件根>/scripts/read-context.mjs" active`，一次工具调用读取 `kanban/current` 及其指向的 `thread.md`，不得拆成多次调用，也不得把脚本正文读入上下文。`<插件根>` 为当前 kanban 插件安装目录。
+会话开始阶段在项目根目录执行 `node "<读取脚本路径>" active`，一次工具调用读取 `kanban/current` 及其指向的 `thread.md`，不得拆成多次调用，也不得把脚本正文读入上下文。`<插件根>` 为当前 kanban 插件安装目录；读取脚本随插件分发，ZIP 打包安装位于 `<插件根>/scripts/read-context.mjs`，GitHub 仓库安装位于 `<插件根>/viewer/scripts/read-context.mjs`，按实际存在者执行，两处均不存在时报告插件安装异常。
 
 将 `active` 替换为 `meta NNNN...`、`goal NNNN...`、`thread NNNN...` 或 `file "项目相对路径"...`，分别批量读取线程标题与 status、核心目标、完整卷宗或文件引用。`NNNN` 也可为完整目录名；同一序号匹配零个或多个目录、目标缺失或文件越界时脚本必须报错，不得任选或读取项目外内容。
 

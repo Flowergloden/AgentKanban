@@ -146,10 +146,10 @@ Windows 风格的 `\` 在规范化保存时统一转为 `/`，重复路径只保
 
 ### 初始化卷宗（可选）
 
-Agent 通过 `read-context.mjs` 读取线程文档时会自动 init：按当前 schema 刷新字段说明与 select 选项注释、补建缺失字段段落并写回，因此无需为获得字段约束再读取 `thread.schema.json`。需要手动刷新时，明确要求 Agent“初始化线程”“修复卷宗注释”或“刷新字段说明”会触发 `kanban-init`；也可在项目根直接运行：
+Agent 通过 `read-context.mjs` 读取线程文档时会自动 init：按当前 schema 刷新字段说明与 select 选项注释、补建缺失字段段落并写回，因此无需为获得字段约束再读取 `thread.schema.json`。需要手动刷新时，明确要求 Agent“初始化线程”“修复卷宗注释”或“刷新字段说明”会触发 `kanban-init`；也可在项目根直接运行插件自带的 `init-thread.mjs`（ZIP 打包安装位于 `<插件根>/scripts/init-thread.mjs`，GitHub 仓库安装位于 `<插件根>/viewer/scripts/init-thread.mjs`）：
 
 ```sh
-node "<插件根>/scripts/init-thread.mjs" [NNNN 或目录名 ...]
+node "<init-thread.mjs 实际路径>" [NNNN 或目录名 ...]
 ```
 
 不带参数时处理活跃线程。init 只更新注释与缺失段落，保留标题、status、正文、已有小节顺序和未映射内容，不读取或修改全局便签。

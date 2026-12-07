@@ -111,7 +111,9 @@ test('numeric active pointer resolves uniquely and rejects duplicate directories
 
 test('standalone mjs reader works from a spaced Unicode plugin path without embedding source in SYSTEM', async (t) => {
   const prompt = await readFile(new URL('../SYSTEM.md', import.meta.url), 'utf8');
-  assert.match(prompt, /node "<插件根>\/scripts\/read-context\.mjs" active/);
+  assert.match(prompt, /node "<读取脚本路径>" active/);
+  assert.match(prompt, /ZIP 打包安装位于 `<插件根>\/scripts\/read-context\.mjs`/);
+  assert.match(prompt, /GitHub 仓库安装位于 `<插件根>\/viewer\/scripts\/read-context\.mjs`/);
   assert.doesNotMatch(prompt, /read-context\.(?:sh|cmd|ps1)|const fs = require|function locate\(/);
   assert.match(prompt, /不得把脚本正文读入上下文/);
   assert.match(prompt, /不得为减少调用次数而读取整棵依赖闭包或全部文件引用/);

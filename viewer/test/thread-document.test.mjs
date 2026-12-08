@@ -131,6 +131,20 @@ test('init 刷新字段说明、补建缺失段落并保留正文与未映射小
   assert.deepEqual(parsed.unmappedSections.map((section) => section.name), ['额外小节']);
 });
 
+test('init 归一化 reference 与 file 字段正文，非空 dependencies 不再报错', () => {
+  const schema = defaultSchema();
+  schema.fields.push({ key: 'artifacts', label: '项目文件', type: 'file', description: '项目内文件。', default: [], required: false });
+  const legacy = '# 旧文档\n\nstatus: 规划\n\n## 依赖\n\n<!-- kanban:field=dependencies -->\n- 0009\n- 0002\n- 0009\n- 不是序号\n\n## 项目文件\n\n<!-- kanban:field=artifacts -->\n- docs/说明.md\n';
+  const initialized = initThreadDocument(legacy, schema);
+  assert.match(initialized, /## 依赖\n\n<!-- kanban:field=dependencies -->\n<!-- [\s\S]*?-->\n\n- 0009\n- 0002\n\n## 项目文件/);
+  assert.match(initialized, /## 项目文件\n\n<!-- kanban:field=artifacts -->\n<!-- 项目内文件。 -->\n\n- docs\/说明.md/);
+  assert.doesNotMatch(initialized, /不是序号/);
+  assert.equal(initThreadDocument(initialized, schema), initialized);
+  const parsed = parseDocument(initialized, schema);
+  assert.deepEqual(parsed.fields.dependencies.value, ['0009', '0002']);
+  assert.deepEqual(parsed.fields.artifacts.value, ['docs/说明.md']);
+});
+
 test('init 保留 BOM 与 CRLF，遇到映射歧义时原样返回', () => {
   const schema = defaultSchema();
   const legacy = '\uFEFF# 旧文档\r\n\r\nstatus: 立项\r\n\r\n## 目标\r\n\r\n旧目标\r\n';

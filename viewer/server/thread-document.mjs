@@ -225,7 +225,9 @@ export function initThreadDocument(text, schema) {
     if (section.assignedKey) {
       const field = schema.fields.find((item) => item.key === section.assignedKey);
       emitted.add(field.key);
-      appendField(lines, field, stripLeadingComments(sectionContent(section)));
+      const content = stripLeadingComments(sectionContent(section));
+      const value = field.type === 'reference' || field.type === 'file' ? parseField(content, field) : content;
+      appendField(lines, field, value);
     } else {
       lines.push(`## ${section.name}`, '');
       if (section.body) lines.push(...section.body.split('\n'));

@@ -170,3 +170,31 @@
 | 选择后的 409 冲突 | 通过 | 同源验收页在真实应用点击选择后立即外部写入；页面显示「文件已被修改」，保留 `docs/conflict6.md` 草稿，磁盘仅有外部版本而无该冲突选择 |
 | 逐项移除 | 通过 | 2026-11-25 真实页面点击 `docs/选择一.md` 的移除按钮；卷宗仅删除该项，其他四条引用保持原顺序 |
 | 弹窗总高度约束 | 未测 | 打开内容超长的文件预览弹窗（及其他弹窗）：弹窗整体不超过视口高度（max-height 90vh），超出内容在弹窗内部滚动而非撑出页面；该约束适用于所有 `.modal`，静态结构由 `file-ui.test.mjs` 核对 |
+
+## Windows 独立启动与 T3 Code Settle（对应 isolate-windows-service-launch）
+
+自动化覆盖见 `viewer/test/windows-launch.test.mjs`（编码配置、环境白名单、中文与空格路径、WMI 非零返回、PowerShell 错误与超时、失败不回退直接 `spawn`）、`viewer/test/windows-job.test.mjs`（真实 `KILL_ON_JOB_CLOSE` Job 终止后服务存活）与 `viewer/test/release.test.mjs`（三宿主包包含 `server/windows-launch.mjs`）。下表记录真实 T3 Code 会话 Settle 验收；全程使用隔离端口与临时 `AGENT_KANBAN_HOME`，不触碰 4731 及真实注册表。
+
+准备与步骤：
+
+1. 选取空闲隔离端口 `<port>`（避开 4731）与临时目录 `<sandbox>`，在项目 A（含中文或空格路径、含 `kanban/` 目录）所在工作区通过 T3 Code `t3_thread_launch` 新建真实会话。
+2. 在会话 A 的终端执行（PowerShell）：
+   ```powershell
+   $env:AGENT_KANBAN_PORT='<port>'
+   $env:AGENT_KANBAN_HOME='<sandbox>\data'
+   node "<仓库根>\viewer\server\control.mjs" start --persistent --root "<项目A绝对路径>"
+   ```
+3. 请求 `GET http://127.0.0.1:<port>/api/health`，记录启动前 `pid`（`PID_before`）、`mode`、`version`、`cwd`，确认 `cwd` 为系统临时目录且不在插件托管目录内；检查 `<sandbox>\data\service-start.log` 无异常。
+4. 待会话 A 回合结束后，调用 `t3_thread_organize`（`action: "settle"`）将会话 A 标记为已完成。
+5. 在父会话或外部终端再次请求 `GET /api/health`，核对返回 200 且 `pid == PID_before`。
+6. 保持相同 `AGENT_KANBAN_PORT` 与 `AGENT_KANBAN_HOME`，执行 `node "<仓库根>\viewer\server\open.mjs" "<项目B绝对路径>"`（可设 `AGENT_KANBAN_OPEN_DRY_RUN=1`），确认项目 B 已注册且 `GET /api/health` 的 `pid` 仍为 `PID_before`。
+7. 验收结束后执行 `node "<仓库根>\viewer\server\control.mjs" stop` 释放隔离端口，并清理 `<sandbox>`。
+
+注意：Kimi Code 的 Bash 工具底层是 Git Bash，直接执行 `powershell.exe -Command "$env:..."` 会被 bash 吞掉 `$env:`；可改用 `-EncodedCommand` 或带 BOM 的 `.ps1` 执行上述 PowerShell 步骤，中文路径注册也可在父会话用 `curl.exe -X POST -H "content-type: application/json" -d '{"root":"<项目A绝对路径>"}' http://127.0.0.1:<port>/api/register` 复核。
+
+| 场景 | 结果 | 日期/证据/备注 |
+| --- | --- | --- |
+| 真实 T3 Code 会话内以隔离端口与自定义数据目录启动（persistent） | 通过 | 2026-12-16；Kimi Code 会话 `mcp:7aa63bf4-bde2-495d-947d-2f0cb44f7025`，端口 `65287`，独立 `AGENT_KANBAN_HOME`；`PID_before=29900`，health 返回 `version 0.3.11`、`protocolVersion 1`、`mode "persistent"`、`cwd C:\Users\ADMINI~1\AppData\Local\Temp`（插件目录外）；`service-start.log` 为 0 字节 |
+| Settle 会话后健康检查仍可达且 PID 不变 | 通过 | 2026-12-16；`t3_thread_organize(action:"settle")` 后 `settled=true`（`2026-12-16T10:12:30.006Z`）；同会话用 `Start-Process` 启动的普通哨兵进程 `19360` 已被终止（`ESRCH`），而看板服务 `29900` 存活，`GET /api/health` 返回 200 且 `pid=29900`、`mode "persistent"` |
+| Settle 后另一项目复用同一服务 | 通过 | 2026-12-16；Settle 后以相同端口与数据目录执行 `open.mjs`（dry-run）登记 `project-b`，`GET /api/projects` 同时包含 `项目 a` 与 `project-b`（`registered`），`GET /api/health` 仍为 `pid=29900` |
+| 显式停止释放隔离端口 | 通过 | 2026-12-16；`control.mjs stop` 返回 `{"running":false}`，随后请求 65287 连接拒绝，端口已释放；临时沙箱与验收脚本已清理，验收会话已结算归档 |

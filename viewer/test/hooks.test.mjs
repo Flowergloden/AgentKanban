@@ -28,7 +28,7 @@ async function scope(t) {
   const env = { ...process.env, PLUGIN_ROOT: plugin, AGENT_KANBAN_PORT: String(port), AGENT_KANBAN_HOME: path.join(dir, 'data'), KIMI_CODE_HOME: path.join(dir, 'old') };
   t.after(async () => {
     try { await fetch(`http://127.0.0.1:${port}/api/shutdown`, { method: 'POST', signal: AbortSignal.timeout(1000) }); } catch { /* absent */ }
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
   return { dir, plugin, port, env };
 }

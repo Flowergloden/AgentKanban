@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { loadServiceMetadata } from './metadata.mjs';
 import { acquireLock } from './lock.mjs';
 import { registryPaths } from './registry.mjs';
+import { launchWindowsService } from './windows-launch.mjs';
 
 const port = process.env.AGENT_KANBAN_PORT || '4731';
 const base = `http://127.0.0.1:${port}`;
@@ -47,13 +48,20 @@ async function launch(mode) {
   const { dataDir } = registryPaths();
   await fs.mkdir(dataDir, { recursive: true });
   const logFile = path.join(dataDir, 'service-start.log');
-  const log = await fs.open(logFile, 'w');
-  try {
-    spawn(process.execPath, [fileURLToPath(new URL('./server.mjs', import.meta.url))], {
-      cwd: os.tmpdir(), detached: true, windowsHide: true, stdio: ['ignore', 'ignore', log.fd],
-      env: { ...process.env, AGENT_KANBAN_INITIAL_MODE: mode },
-    }).unref();
-  } finally { await log.close(); }
+  const scriptPath = fileURLToPath(new URL('./server.mjs', import.meta.url));
+  if (process.platform === 'win32') {
+    const log = await fs.open(logFile, 'w');
+    await log.close();
+    await launchWindowsService({ scriptPath, cwd: os.tmpdir(), logFile, mode });
+  } else {
+    const log = await fs.open(logFile, 'w');
+    try {
+      spawn(process.execPath, [scriptPath], {
+        cwd: os.tmpdir(), detached: true, windowsHide: true, stdio: ['ignore', 'ignore', log.fd],
+        env: { ...process.env, AGENT_KANBAN_INITIAL_MODE: mode },
+      }).unref();
+    } finally { await log.close(); }
+  }
   const ready = await waitFor((result) => result?.data?.ok && result.data.name === 'kanban-viewer', 5000);
   if (!ready) {
     const diagnostic = (await fs.readFile(logFile, 'utf8')).trim().slice(0, 800);

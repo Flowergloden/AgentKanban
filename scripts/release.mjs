@@ -6,7 +6,7 @@ const repo = fileURLToPath(new URL('..', import.meta.url));
 const sourceDefault = path.join(repo, 'viewer');
 const server = [
   'activity.mjs', 'control.mjs', 'field-types.mjs', 'file-paths.mjs', 'file-picker.mjs', 'file-references.mjs', 'lifecycle.mjs', 'lock.mjs', 'manager.mjs',
-  'metadata.mjs', 'open.mjs', 'registry.mjs', 'schema.mjs', 'server.mjs', 'thread-document.mjs', 'threads.mjs', 'vcs.mjs',
+  'metadata.mjs', 'open.mjs', 'registry.mjs', 'schema.mjs', 'server.mjs', 'thread-document.mjs', 'threads.mjs', 'vcs.mjs', 'windows-launch.mjs',
 ].map((name) => `server/${name}`);
 const web = [
   'api.js', 'app.js', 'dep-graph.js', 'detail.js', 'document-sync.js', 'external-sync.js', 'field-controls.js', 'file-preview.js', 'index.html',

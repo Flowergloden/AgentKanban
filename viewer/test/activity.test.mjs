@@ -34,7 +34,7 @@ test('prompt and Kimi heartbeat recover after stop; stop completion does not und
   const base = `http://127.0.0.1:${port}`;
   t.after(async () => {
     try { await fetch(base + '/api/shutdown', { method: 'POST', signal: AbortSignal.timeout(1000) }); } catch { /* absent */ }
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   });
   const root = path.join(dir, 'no kanban');
   const hook = (event) => capture('codex-hook.mjs', ['activity'], env, { cwd: root, ...event });

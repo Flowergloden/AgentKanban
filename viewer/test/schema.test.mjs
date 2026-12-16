@@ -3,16 +3,96 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { CORE_FIELDS, defaultSchema, loadSchema, schemaFingerprint, validateSchema } from '../server/schema.mjs';
+import { CORE_FIELDS, defaultSchema, defaultSchemaConfig, goalLabelAliases, loadSchema, schemaFingerprint, validateSchema } from '../server/schema.mjs';
+import { parseDocument } from '../server/thread-document.mjs';
 
-test('缺文件回退到包含六个核心字段的默认 schema', async (t) => {
+test('缺文件回退到包含内置 goal 与五个可配置核心字段的有效 schema', async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-schema-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const schema = await loadSchema(root);
   assert.deepEqual(schema, defaultSchema());
   assert.deepEqual(schema.fields.map((field) => field.key), Object.keys(CORE_FIELDS));
+  assert.deepEqual(defaultSchemaConfig().fields.map((field) => field.key), ['status', 'completed', 'decisions', 'changes', 'dependencies']);
+  assert.deepEqual(schema.fields[1], {
+    key: 'goal',
+    label: '目标',
+    type: 'markdown',
+    description: '创建时填写：这条线程要达成的笼统目标（如实现某模块、验证某想法）。',
+    required: true,
+  });
   assert.deepEqual(schema.fields[0].options, ['立项', '规划', '实现', '完成']);
   assert.match(schemaFingerprint(schema), /^[a-f0-9]{64}$/);
+});
+
+test('省略 goal 的配置补入内置 goal 且不回写，其他字段占用固定目标 label 时报错', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-schema-no-goal-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, 'kanban'));
+  const raw = JSON.stringify(defaultSchemaConfig());
+  await writeFile(path.join(root, 'kanban', 'thread.schema.json'), raw);
+  const schema = await loadSchema(root);
+  assert.deepEqual(schema, defaultSchema());
+  assert.equal(schema.fields[1].key, 'goal');
+  assert.equal(await readFile(path.join(root, 'kanban', 'thread.schema.json'), 'utf8'), raw);
+
+  const custom = defaultSchemaConfig();
+  custom.fields.push({ key: 'notes', label: '备注', type: 'markdown', description: '备注。' });
+  const reordered = validateSchema(custom);
+  assert.deepEqual(reordered.fields.map((field) => field.key), ['status', 'goal', 'completed', 'decisions', 'changes', 'dependencies', 'notes']);
+
+  const occupied = defaultSchemaConfig();
+  occupied.fields.push({ key: 'notes', label: '目标', type: 'markdown', description: '备注。' });
+  assert.throws(() => validateSchema(occupied), /\$\.fields\[5\]\.label 重复：目标/);
+});
+
+test('存量 goal 自定义属性归一化为内置定义，旧 label 仅作读取别名且不改写配置', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-schema-legacy-goal-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, 'kanban'));
+  const legacy = defaultSchemaConfig();
+  legacy.fields.splice(1, 0, {
+    key: 'goal',
+    label: '旧目标',
+    type: 'markdown',
+    description: '旧版自定义说明。',
+    default: '不应生效的默认值',
+    required: false,
+  });
+  const raw = JSON.stringify(legacy);
+  await writeFile(path.join(root, 'kanban', 'thread.schema.json'), raw);
+  const schema = await loadSchema(root);
+  assert.deepEqual(schema, defaultSchema());
+  assert.equal(schemaFingerprint(schema), schemaFingerprint(defaultSchema()));
+  assert.deepEqual(goalLabelAliases(schema), ['旧目标']);
+  assert.deepEqual(goalLabelAliases(defaultSchema()), []);
+  assert.equal(JSON.stringify(schema).includes('旧目标'), false);
+  assert.equal(await readFile(path.join(root, 'kanban', 'thread.schema.json'), 'utf8'), raw);
+
+  const parsed = parseDocument('# 旧线程\n\nstatus: 规划\n\n## 旧目标\n\n保留旧目标\n', schema);
+  assert.equal(parsed.fields.goal.value, '保留旧目标');
+  assert.deepEqual(parsed.errors, []);
+});
+
+test('存量 goal 的自定义 type 仍拒绝，旧 label 别名与其他字段映射冲突时按歧义处理', () => {
+  const badType = defaultSchemaConfig();
+  badType.fields.splice(1, 0, { key: 'goal', label: '目标', type: 'select', description: '目标。', options: ['A'] });
+  assert.throws(() => validateSchema(badType), /\$\.fields\[1\]\.type 核心字段 goal 必须为 markdown/);
+
+  const legacy = defaultSchemaConfig();
+  legacy.fields.splice(1, 0, { key: 'goal', label: '已完成的工作', type: 'markdown', description: '旧目标。' });
+  const schema = validateSchema(legacy);
+  const parsed = parseDocument('# 冲突\n\nstatus: 规划\n\n## 已完成的工作\n\n内容\n', schema);
+  assert.ok(parsed.errors.some((error) => /歧义/.test(error) && error.includes('goal') && error.includes('completed')));
+  assert.equal(parsed.fields.goal.missing, true);
+  assert.equal(parsed.fields.completed.missing, true);
+  assert.equal(parsed.unmappedSections[0].name, '已完成的工作');
+
+  const aliasClash = defaultSchemaConfig();
+  aliasClash.fields.splice(1, 0, { key: 'goal', label: '旧目标', type: 'markdown', description: '旧目标。' });
+  aliasClash.fields.push({ key: 'notes', label: '旧目标', type: 'markdown', description: '备注。' });
+  const clashSchema = validateSchema(aliasClash);
+  const clash = parseDocument('# 冲突\n\nstatus: 规划\n\n## 旧目标\n\n内容\n', clashSchema);
+  assert.ok(clash.errors.some((error) => /歧义/.test(error) && error.includes('goal') && error.includes('notes')));
 });
 
 test('合法自定义字段按顺序保留并规范化引用默认值', async () => {
@@ -142,10 +222,10 @@ for (const [name, mutate, pattern] of [
 
 for (const [name, mutate, pattern] of [
   ['JSON 非法', null, /JSON 解析失败/],
-  ['缺核心字段', (schema) => { schema.fields = schema.fields.filter((field) => field.key !== 'goal'); }, /缺少核心字段 goal/],
+  ['缺核心字段', (schema) => { schema.fields = schema.fields.filter((field) => field.key !== 'completed'); }, /缺少核心字段 completed/],
   ['核心类型非法', (schema) => { schema.fields.find((field) => field.key === 'changes').type = 'reference'; }, /核心字段 changes/],
   ['重复 key', (schema) => { schema.fields[1].key = 'status'; }, /重复：status/],
-  ['重复 label', (schema) => { schema.fields[1].label = 'status'; }, /重复：status/],
+  ['重复 label', (schema) => { schema.fields[2].label = 'status'; }, /重复：status/],
   ['非法 key', (schema) => { schema.fields[1].key = 'Goal'; }, /kebab-case/],
   ['select 无选项', (schema) => { schema.fields[0].options = []; }, /非空字符串数组/],
   ['select 重复选项', (schema) => { schema.fields[0].options = ['立项', '立项', '规划', '实现', '完成']; }, /选项不得重复|固定为/],

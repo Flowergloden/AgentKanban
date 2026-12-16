@@ -13,6 +13,16 @@ export const CORE_FIELDS = Object.freeze({
   dependencies: Object.freeze({ type: 'reference', label: '依赖' }),
 });
 
+export const CONFIGURABLE_CORE_FIELDS = Object.freeze(['status', 'completed', 'decisions', 'changes', 'dependencies']);
+
+export const GOAL_FIELD = Object.freeze({
+  key: 'goal',
+  label: '目标',
+  type: 'markdown',
+  description: '创建时填写：这条线程要达成的笼统目标（如实现某模块、验证某想法）。',
+  required: true,
+});
+
 export const DEFAULT_VIEWS = Object.freeze([
   Object.freeze({ key: 'all', label: '全部字段' }),
   Object.freeze({ key: 'status-board', label: '状态看板', fieldKey: 'status' }),
@@ -23,7 +33,6 @@ export const DEFAULT_SCHEMA = Object.freeze({
   version: 1,
   fields: Object.freeze([
     Object.freeze({ key: 'status', label: 'status', type: 'select', description: '线程生命周期。', options: STATUS_OPTIONS, default: '立项', required: true }),
-    Object.freeze({ key: 'goal', label: '目标', type: 'markdown', description: '创建时填写：这条线程要达成的笼统目标（如实现某模块、验证某想法）。', required: true }),
     Object.freeze({ key: 'completed', label: '已完成的工作', type: 'markdown', description: '每完成一段工作，在此追加一条记录（含日期与概要），小需求一句话即可，无需关联 change。若使用 OpenSpec：属于本线程的 change 归档后，其蒸馏总结也追加在这里。' }),
     Object.freeze({ key: 'decisions', label: '决策', type: 'markdown', description: '每条决策 MUST 同时包含“决定了什么”与“为什么”，格式：\n- **决定**：……\n  **原因**：……' }),
     Object.freeze({ key: 'changes', label: 'Changes', type: 'markdown', description: '（可选）关联的 OpenSpec change 名字列表，仅当本线程使用 OpenSpec 工作流时才登记；不使用时留空即可。一行一条（仅名字，松耦合引用），例如：\n- add-xxx' }),
@@ -31,6 +40,12 @@ export const DEFAULT_SCHEMA = Object.freeze({
   ]),
   views: DEFAULT_VIEWS,
 });
+
+const goalAliasesBySchema = new WeakMap();
+
+export function goalLabelAliases(schema) {
+  return goalAliasesBySchema.get(schema) ?? [];
+}
 
 export class SchemaError extends Error {
   constructor(message) {
@@ -80,13 +95,22 @@ export function validateSchema(input) {
   if (input.version !== 1) fail('$.version', '必须为 1');
   if (!Array.isArray(input.fields) || input.fields.length === 0) fail('$.fields', '必须是非空数组');
   const keys = new Set();
-  const labels = new Set();
+  const labels = new Set([GOAL_FIELD.label]);
+  const goalAliases = [];
   const fields = input.fields.map((field, index) => {
     const at = `$.fields[${index}]`;
     if (!isObject(field)) fail(at, '必须是对象');
     if (typeof field.key !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(field.key)) fail(`${at}.key`, '必须是小写英文 kebab-case');
     if (keys.has(field.key)) fail(`${at}.key`, `重复：${field.key}`);
     keys.add(field.key);
+    if (field.key === 'goal') {
+      if (field.type !== CORE_FIELDS.goal.type) fail(`${at}.type`, `核心字段 goal 必须为 ${CORE_FIELDS.goal.type}`);
+      if (typeof field.label === 'string' && field.label.trim() && !/[\r\n]/.test(field.label)
+        && field.label !== GOAL_FIELD.label && !goalAliases.includes(field.label)) {
+        goalAliases.push(field.label);
+      }
+      return { ...GOAL_FIELD };
+    }
     if (typeof field.label !== 'string' || !field.label.trim() || /[\r\n]/.test(field.label)) fail(`${at}.label`, '必须是非空单行字符串');
     if (labels.has(field.label)) fail(`${at}.label`, `重复：${field.label}`);
     labels.add(field.label);
@@ -127,20 +151,29 @@ export function validateSchema(input) {
     }
     return normalized;
   });
-  for (const [key, core] of Object.entries(CORE_FIELDS)) {
-    const field = fields.find((item) => item.key === key);
-    if (!field) fail('$.fields', `缺少核心字段 ${key}（${core.type}）`);
+  for (const key of CONFIGURABLE_CORE_FIELDS) {
+    if (!keys.has(key)) fail('$.fields', `缺少核心字段 ${key}（${CORE_FIELDS[key].type}）`);
+  }
+  if (!keys.has('goal')) {
+    const statusIndex = fields.findIndex((field) => field.key === 'status');
+    fields.splice(statusIndex + 1, 0, { ...GOAL_FIELD });
   }
   const status = fields.find((field) => field.key === 'status');
   if (JSON.stringify(status.options) !== JSON.stringify(STATUS_OPTIONS) || status.default !== '立项' || !status.required) {
     fail('$.fields[key=status]', '必须固定为立项、规划、实现、完成，默认立项且必填');
   }
   const views = validateViews(input, fields);
-  return { version: 1, fields, views };
+  const schema = { version: 1, fields, views };
+  if (goalAliases.length) goalAliasesBySchema.set(schema, Object.freeze(goalAliases));
+  return schema;
 }
 
 export function defaultSchema() {
-  return validateSchema(JSON.parse(JSON.stringify(DEFAULT_SCHEMA)));
+  return validateSchema(defaultSchemaConfig());
+}
+
+export function defaultSchemaConfig() {
+  return JSON.parse(JSON.stringify(DEFAULT_SCHEMA));
 }
 
 export async function loadSchema(root) {

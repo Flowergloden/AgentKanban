@@ -22,12 +22,22 @@
 
 ### Requirement: 线程卷宗包含必备小节
 
-每份 `thread.md` SHALL 由当前项目 schema 描述，并包含 `status`、`goal`、`completed`、`decisions`、`changes`、`dependencies` 六个核心字段；核心字段的默认 label 依次为 `status`、`目标`、`已完成的工作`、`决策`、`Changes`、`依赖`。决策字段的说明 SHALL 要求每条决策同时包含决定内容与原因。项目 SHALL 以 `kanban/thread.schema.json` 和程序生成器提供新建卷宗结构，不再以 `kanban/templates/thread.md` 作为创建依据。
+每份 `thread.md` SHALL 具有程序内置的固定标题与目标：标题使用卷宗首个 H1，目标使用默认 `## 目标` 小节并携带稳定 `goal` 标记；新建卷宗 MUST 生成这两处结构，不依赖 schema 是否配置对应字段。项目 schema SHALL 描述 `status`、`completed`、`decisions`、`changes`、`dependencies` 五个可配置核心字段，默认 label 依次为 `status`、`已完成的工作`、`决策`、`Changes`、`依赖`。决策字段的说明 SHALL 要求每条决策同时包含决定内容与原因。项目 SHALL 以 `kanban/thread.schema.json` 和程序生成器提供其余新建卷宗结构，不再以 `kanban/templates/thread.md` 作为创建依据。
 
 #### Scenario: 从模板创建线程
 
 - **WHEN** 用户通过项目默认 schema 创建新线程
-- **THEN** 所得卷宗包含全部核心字段，用户只需填写目标即可投入使用
+- **THEN** 所得卷宗包含固定标题、固定目标和全部可配置核心字段，用户只需填写目标即可投入使用
+
+#### Scenario: schema 未配置目标
+
+- **WHEN** 项目 schema 的 fields 中没有 `goal` 条目
+- **THEN** 新卷宗仍包含固定 `## 目标` 小节和稳定标记，schema 校验不因此失败
+
+#### Scenario: 固定结构不表示目标正文必填
+
+- **WHEN** 创建线程时未提供目标描述
+- **THEN** 固定目标小节仍被创建，其正文可以为空
 
 #### Scenario: 决策记录包含原因
 
@@ -79,14 +89,14 @@
 
 ### Requirement: Agent 会话启动时读取当前线程
 
-当 `kanban/current` 指向某条线程时，Agent SHALL 使用随插件分发的独立读取脚本，在会话开始阶段用一次工具调用读取指针及对应卷宗，向用户复述其对当前状态的理解。脚本 SHALL 以独立 mjs 文件随插件分发并支持批量读取其他线程与文件引用；`SYSTEM.md` 仅保留 Node 调用方式，MUST NOT 嵌入脚本正文。多个已确定需要的目标可合并目标定位、必要校验与正文读取，但 MUST NOT 为减少调用次数而读取无关目标。默认不请求确认，复述后即可按用户当前需求继续工作；仅当用户当前需求与线程内容存在显著分歧，且按当前需求继续可能造成严重后果时，Agent SHALL 请求用户确认或纠正，并尽可能通过 QA（结构化提问工具）提出。若活跃线程的 slug 精确命中保留标记值 `unnamed-pending`，Agent SHALL 在校准复述前自动完成命名。命名 MUST NOT 询问用户，且仅对当前活跃线程执行；命名结果 SHALL 在校准复述中一并报告。Agent SHALL 通过核心字段 key 及其当前文档映射识别目标、状态和依赖，不依赖可配置的显示 label。校准复述 SHALL 携带核心 `dependencies` 的直接依赖清单；相关元数据 SHALL 在消费时现取现拼，MUST NOT 复制进依赖方卷宗。推进线程期间 SHALL 按相关性渐进式展开依赖，MUST NOT 无条件加载整棵依赖闭包。
+当 `kanban/current` 指向线程时，Agent SHALL 在会话开始用一次 `active` 调用读取指针、当前卷宗及完整依赖闭包，并复述目标、进展与下一步。脚本 SHALL 独立分发，支持 `deps` 及批量读取其他线程和文件；`SYSTEM.md` MUST 仅保留 Node 调用方式。默认不请求确认，仅高风险显著分歧时 SHALL 请求确认并尽可能使用 QA。待命名活跃线程 SHALL 自动命名，非活跃线程不处理。Agent SHALL 按核心 key 识别字段，校准携带平铺依赖清单，元数据现取且不回写依赖方，MUST NOT 逐层调用 `meta` 或 `goal` 组装闭包。批量读取 MUST 限于已确定需要的目标。
 
-读取脚本 SHALL 用稳定的状态码或错误码区分无活跃线程、非法线程标识、线程或卷宗不存在、纯序号匹配冲突、非法文件引用、文件不存在、文件越界与非普通文件；仅未预期异常使用通用读取错误码。无活跃线程属于正常状态，脚本退出码为 0；其他可预期读取失败 SHALL 输出具体原因并以非零状态退出。
+脚本 SHALL 以稳定状态码或错误码区分无活跃线程、非法标识、线程或卷宗缺失、序号冲突及文件引用非法、缺失、越界、非普通文件；未预期异常使用通用错误码。无活跃线程退出 0，其余可预期失败 SHALL 非零并说明原因。
 
 #### Scenario: 存在活跃线程
 
 - **WHEN** 用户开启新会话且 `kanban/current` 指向线程 T
-- **THEN** Agent 在正式工作前复述线程 T 的目标、当前进展与下一步，不例行请求确认或等待用户回复
+- **THEN** Agent 通过一次 `active` 调用获得 T 的卷宗与完整依赖闭包，在正式工作前复述目标、当前进展与下一步，不例行请求确认或等待用户回复
 
 #### Scenario: 高风险分歧时请求确认
 
@@ -115,23 +125,23 @@
 
 #### Scenario: 校准时携带依赖清单
 
-- **WHEN** 活跃线程的核心依赖字段列出若干依赖
-- **THEN** 校准复述包含这些依赖线程的序号、标题与 status；悬空引用被明确标记
+- **WHEN** 活跃线程具有直接或间接核心依赖
+- **THEN** 同一次 `active` 输出包含完整平铺清单，校准可直接使用各依赖的 ID、标题、目标与依赖链，无需补充 status 查询
 
 #### Scenario: 核心字段修改显示名
 
-- **WHEN** schema 修改目标或依赖字段的 label，卷宗仍可通过稳定 key 或旧默认 label 映射
-- **THEN** Agent 校准仍使用对应核心字段，不因显示名变化丢失目标或依赖
+- **WHEN** schema 修改可配置核心字段的 label，卷宗仍可通过稳定 key 或旧默认 label 映射
+- **THEN** Agent 校准仍使用对应核心字段，固定标题与目标不受 schema label 影响
 
 #### Scenario: 推进期间渐进式展开
 
-- **WHEN** 推进活跃线程时 Agent 判断某依赖线程与当前任务相关
-- **THEN** Agent 先读其目标字段，仍不足时再读完整卷宗，而非一次性加载全部依赖线程的卷宗
+- **WHEN** 推进活跃线程时 Agent 需要依赖上下文
+- **THEN** Agent 直接使用本次脚本返回的完整平铺清单；仅在目标仍不足时按需读取特定依赖的完整卷宗，不逐层组装依赖闭包
 
 #### Scenario: 沿依赖链递归展开
 
 - **WHEN** 被展开的依赖线程自身的核心依赖字段又指向其他线程
-- **THEN** Agent 按同样的相关性判断逐层决定是否继续展开，不无条件加载整棵依赖闭包
+- **THEN** 读取脚本递归解析并在同一次结果中平铺返回，依赖链标明各间接依赖的来源
 
 ### Requirement: 拐点时刻的捕获约定
 
@@ -216,17 +226,22 @@ kanban 工作流的四条 Agent 常驻约定（会话校准、拐点捕获、归
 
 ### Requirement: 项目级线程 Schema
 
-系统 SHALL 在项目 `kanban/thread.schema.json` 中以有序字段列表和有序视图清单配置线程结构与页面入口。每个字段 SHALL 具有稳定 key、显示 label、类型和说明；核心字段 `status`、`goal`、`completed`、`decisions`、`changes`、`dependencies` MUST 各出现一次且保持规定类型，自定义字段 SHALL 使用受支持类型和不重复的 key。`views` SHALL 配置入口 key、label 及必要的字段绑定，MUST NOT 独立配置 `kind`；不携带 `fieldKey` 的唯一入口为 table，其他入口 MUST 根据目标字段类型分别呈现 select 看板或 reference 引用图。schema 缺失时 SHALL 使用承载旧实现的内置默认 schema；既有 schema 省略 `views` 时 SHALL 只在有效配置中补入默认三视图而不回写文件。schema 存在但字段或视图配置非法时 MUST 报告明确错误，MUST NOT 静默回退为默认 schema。
+系统 SHALL 以项目 `kanban/thread.schema.json` 的有序 fields 和 views 配置可变字段与页面入口，固定标题和目标 MUST NOT 要求配置。fields 每项 SHALL 具有稳定 key、label、类型和说明；`status`、`completed`、`decisions`、`changes`、`dependencies` MUST 各出现一次且类型固定，自定义字段 SHALL 使用受支持类型和不重复的 key。存量 `goal` 条目 SHALL 兼容归一化为内置目标，其自定义属性不得改变新卷宗结构，读取不得回写删除。views SHALL 配置 key、label 和必要字段绑定，MUST NOT 配置 kind；唯一无 fieldKey 的入口为 table，其余按字段类型呈现看板或引用图。schema 缺失时 SHALL 使用内置默认值，省略 views 时仅在有效配置补齐；其他非法配置 MUST 明确报错，不得静默回退。
 
 #### Scenario: 使用默认 schema
 
 - **WHEN** 项目尚无自定义 `thread.schema.json`
-- **THEN** 有效结构包含旧实现的六个核心字段，status 四态、各字段说明和依赖语义与旧模板一致，并显式包含全部字段表格、核心 status 看板和核心 dependencies 引用图三个视图
+- **THEN** 有效结构包含固定标题与目标、五个可配置核心字段、status 四态及默认说明，并显式包含全部字段表格、核心 status 看板和核心 dependencies 引用图三个视图
 
 #### Scenario: 增加自定义字段
 
-- **WHEN** 项目在核心字段之外增加一个 key 唯一的受支持类型字段
-- **THEN** 新线程包含该字段，既有线程可将它读取为空值，核心字段的工作流语义不变，且不会仅因字段类型自动增加视图入口
+- **WHEN** 项目在可配置核心字段之外增加一个 key 唯一的受支持类型字段
+- **THEN** 新线程包含固定标题、目标和该自定义字段，既有线程可将自定义字段读取为空值，核心字段的工作流语义不变，且不会仅因字段类型自动增加视图入口
+
+#### Scenario: 存量 schema 携带 goal 配置
+
+- **WHEN** 既有 schema 包含带自定义 label、default、required 或 description 的 `goal` 条目
+- **THEN** 系统继续读取项目与卷宗，以固定目标语义生成和投影内容，不回写 schema，也不让自定义属性改变新卷宗的固定目标结构
 
 #### Scenario: 配置有序视图清单
 
@@ -240,7 +255,7 @@ kanban 工作流的四条 Agent 常驻约定（会话校准、拐点捕获、归
 
 #### Scenario: 核心字段被移除或类型不兼容
 
-- **WHEN** schema 缺少任一核心字段，或为核心字段配置了规定之外的类型
+- **WHEN** schema 缺少 `status`、`completed`、`decisions`、`changes`、`dependencies` 中任一字段，或为其配置规定之外的类型
 - **THEN** 系统报告 schema 错误并拒绝依赖该 schema 的写操作，不把配置替换为默认 schema
 
 #### Scenario: 字段 key 或 label 冲突
@@ -363,3 +378,37 @@ kanban 工作流的四条 Agent 常驻约定（会话校准、拐点捕获、归
 
 - **WHEN** 新卷宗通过稳定 key 标记映射字段，而 schema 修改其 label
 - **THEN** 系统仍按 key 识别该字段，无需迁移卷宗正文
+
+### Requirement: 依赖闭包平铺输出
+
+读取脚本 SHALL 从每个指定根线程的核心 `dependencies` 递归解析完整闭包，按直接依赖书写顺序以深度优先先序平铺输出，根线程自身不重复出现在依赖清单中。每个有效依赖条目 MUST 固定包含四位 ID、标题、完整目标正文和从根线程到该节点的首次发现依赖链，MUST NOT 输出 status；这些输出列 SHALL 由脚本固定提供，不读取 schema 决定是否包含。目标 SHALL 去除字段说明注释并保留其余 Markdown 内容。`active` SHALL 对活跃线程执行同一展开，`deps NNNN...` SHALL 按参数顺序分别展开各根线程。
+
+#### Scenario: 递归展开多层依赖
+
+- **WHEN** 根线程 A 依赖 B，B 依赖 C，且 A 的 `active` 或 `deps` 被读取
+- **THEN** 输出依次包含 B 与 C 的固定字段，C 的依赖链为 A 到 B 到 C，不输出任何依赖的 status
+
+#### Scenario: 共享依赖去重
+
+- **WHEN** A 同时依赖 B 和 C，且 B 与 C 都依赖 D
+- **THEN** D 仅输出一次，并保留首次发现它的依赖链，遍历能够正常结束
+
+#### Scenario: 环路终止并标记
+
+- **WHEN** 核心依赖关系形成有向环路
+- **THEN** 已输出节点不重复生成条目，脚本报告构成环路的引用并继续处理其他分支，不无限递归
+
+#### Scenario: 悬空依赖保留固定列
+
+- **WHEN** 依赖闭包包含不存在的四位序号
+- **THEN** 该条目保留 ID、空标题、空目标和依赖链，附加明确悬空错误，其他有效分支继续输出
+
+#### Scenario: 无依赖
+
+- **WHEN** 根线程没有任何核心依赖
+- **THEN** 脚本返回明确的无依赖结果，不读取其他线程卷宗
+
+#### Scenario: 自定义 schema 不改变输出列
+
+- **WHEN** 项目省略 `goal` 配置或携带存量自定义 `goal` 配置
+- **THEN** 每条有效依赖仍固定输出 ID、标题、完整目标和依赖链，且不增加 status 或其他可配置输出列

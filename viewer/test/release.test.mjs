@@ -55,6 +55,11 @@ test('all three release archives unpack with exact runtime resources and no deve
       assert.ok(content.length > 0, `${host} 包缺少编辑器资源 ${asset}`);
     }
     assert.match(await readFile(path.join(extracted, 'web/vendor/codemirror.bundle.mjs'), 'utf8'), /CodeMirror 6 self-contained ESM bundle/);
+    const packagedPrompt = await readFile(path.join(extracted, 'SYSTEM.md'), 'utf8');
+    assert.equal(packagedPrompt, await readFile(path.join(viewer, 'SYSTEM.md'), 'utf8'));
+    assert.match(packagedPrompt, /deps NNNN\.\.\./);
+    assert.match(packagedPrompt, /MUST NOT 逐层调用 `meta` 或 `goal` 组装依赖闭包/);
+    assert.doesNotMatch(packagedPrompt, /L0 清单|按相关性渐进展开/);
     for (const forbidden of ['kanban', 'openspec', '.agents', 'test'])
       await assert.rejects(readFile(path.join(extracted, forbidden, 'README.md')));
   }

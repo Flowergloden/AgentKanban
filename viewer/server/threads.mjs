@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import * as vcs from './vcs.mjs';
-import { CORE_FIELDS, STATUS_OPTIONS, defaultSchema, loadSchema, schemaFingerprint } from './schema.mjs';
+import { CORE_FIELDS, STATUS_OPTIONS, defaultSchema, defaultSchemaConfig, goalLabelAliases, loadSchema, schemaFingerprint } from './schema.mjs';
 import { parseField, summarizeField } from './field-types.mjs';
 import { DocumentError, generateThread, parseDocument, updateDocument } from './thread-document.mjs';
 
@@ -57,7 +57,7 @@ export async function ensureLayout(root) {
   }
   const schemaFile = path.join(kanbanDir(root), 'thread.schema.json');
   if (!(await pathExists(schemaFile))) {
-    await fs.writeFile(schemaFile, JSON.stringify(defaultSchema(), null, 2) + '\n', 'utf8');
+    await fs.writeFile(schemaFile, JSON.stringify(defaultSchemaConfig(), null, 2) + '\n', 'utf8');
     created.push(path.relative(root, schemaFile).replace(/\\/g, '/'));
   }
   const currentFile = path.join(kanbanDir(root), 'current');
@@ -258,9 +258,14 @@ export async function updateFieldRequest(root, id, fieldKey, payload, expectedFi
 function resolveSectionKey(schema, section) {
   if (typeof section !== 'string' || !section) throw new ThreadError('bad-request', 'section 是必填项');
   const current = schema.fields.filter((field) => field.key !== 'status' && field.label === section);
-  if (current.length === 1) return current[0].key;
-  const legacy = Object.keys(CORE_FIELDS).find((key) => key !== 'status' && CORE_FIELDS[key].label === section);
-  if (legacy && schema.fields.some((field) => field.key === legacy)) return legacy;
+  const legacyKeys = Object.keys(CORE_FIELDS).filter((key) => key !== 'status' && CORE_FIELDS[key].label === section);
+  const candidates = [...new Set([
+    ...current.map((field) => field.key),
+    ...legacyKeys,
+    ...(goalLabelAliases(schema).includes(section) ? ['goal'] : []),
+  ])].filter((key) => schema.fields.some((field) => field.key === key));
+  if (candidates.length > 1) throw new ThreadError('thread-invalid', `小节 ${section} 的字段映射歧义：${candidates.join('、')}`);
+  if (candidates.length === 1) return candidates[0];
   throw new ThreadError('section-missing', `当前 schema 未配置小节：${section}`);
 }
 

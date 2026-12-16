@@ -8,7 +8,7 @@
 
 ## 字段识别与类型约束
 
-项目以 `kanban/thread.schema.json` 的有序字段列表描述卷宗；文件缺失时使用内置默认结构，存在但非法时报告错误，不得猜测或静默替换。核心 key 为 `status`、`goal`、`completed`、`decisions`、`changes`、`dependencies`，显示 label 可配置。`status` 是 H2 外的 `status: 值` 行；其余字段按唯一的 `<!-- kanban:field=<key> -->`、当前 label、核心旧默认 label 的顺序识别。重复、冲突或未知标记不得猜测写入目标；schema 外小节保留原文。
+项目以 `kanban/thread.schema.json` 的有序字段列表描述卷宗；文件缺失时使用内置默认结构，存在但非法时报告错误，不得猜测或静默替换。卷宗标题固定取首个 H1，目标固定为 `## 目标`（核心 key `goal`），二者由程序内置生成，无需在 schema 中配置。可配置核心 key 为 `status`、`completed`、`decisions`、`changes`、`dependencies`，显示 label 可配置；存量 schema 中的 `goal` 条目按内置目标读取，其旧自定义 label 仅作无标记卷宗的兼容别名。`status` 是 H2 外的 `status: 值` 行；其余字段按唯一的 `<!-- kanban:field=<key> -->`、当前 label、核心旧默认 label（及存量 `goal` 自定义 label）的顺序识别。重复、冲突或未知标记不得猜测写入目标；schema 外小节保留原文。
 
 - `markdown`：保存普通 Markdown；说明注释不是正式内容。`changes` 始终属于此类型。
 - `select`：仅取字段注释或 schema 给出的一个选项；核心 `status` 固定为立项、规划、实现、完成。
@@ -19,11 +19,13 @@
 
 ## 约定一：会话开始时的线程校准
 
-会话开始阶段在项目根目录执行 `node "<读取脚本路径>" active`，一次工具调用读取 `kanban/current` 及其指向的 `thread.md`，不得拆成多次调用，也不得把脚本正文读入上下文。`<插件根>` 为当前 kanban 插件安装目录；读取脚本随插件分发，ZIP 打包安装位于 `<插件根>/scripts/read-context.mjs`，GitHub 仓库安装位于 `<插件根>/viewer/scripts/read-context.mjs`，按实际存在者执行，两处均不存在时报告插件安装异常。
+会话开始阶段在项目根目录执行 `node "<读取脚本路径>" active`，一次工具调用读取 `kanban/current` 及其指向的 `thread.md`，并在卷宗后附完整依赖闭包的平铺清单，不得拆成多次调用，也不得把脚本正文读入上下文。`<插件根>` 为当前 kanban 插件安装目录；读取脚本随插件分发，ZIP 打包安装位于 `<插件根>/scripts/read-context.mjs`，GitHub 仓库安装位于 `<插件根>/viewer/scripts/read-context.mjs`，按实际存在者执行，两处均不存在时报告插件安装异常。
 
-将 `active` 替换为 `meta NNNN...`、`goal NNNN...`、`thread NNNN...` 或 `file "项目相对路径"...`，分别批量读取线程标题与 status、核心目标、完整卷宗或文件引用。`NNNN` 也可为完整目录名；同一序号匹配零个或多个目录、目标缺失或文件越界时脚本必须报错，不得任选或读取项目外内容。
+将 `active` 替换为 `deps NNNN...`、`meta NNNN...`、`goal NNNN...`、`thread NNNN...` 或 `file "项目相对路径"...`，分别展开指定线程的完整依赖清单，或批量读取线程标题与 status、核心目标、完整卷宗、文件引用。`NNNN` 也可为完整目录名；同一序号匹配零个或多个目录、根线程或卷宗缺失或文件越界时脚本以非零状态报错，不得任选或读取项目外内容。
 
-按核心 key 而非可配置 label 识别内容，向用户复述目标、当前进展与建议的下一步。默认不请求确认；仅当当前需求与线程内容显著分歧且继续可能造成严重后果时，Agent SHALL 请求确认或纠正，并尽可能通过 QA 提出。校准复述 SHALL 携带核心 `dependencies` 的直接依赖 L0 清单，用 `meta` 现取每条序号、标题与 status，悬空引用明确标记。推进时按相关性渐进展开：先用 `goal` 读依赖线程核心目标，不足再用 `thread` 读完整卷宗；其依赖沿链按同样方式判断，MUST NOT 无条件加载整棵闭包。多个已确定需要的目标合并在同一次调用，仍按相关性选择，不得为减少调用次数而读取整棵依赖闭包或全部文件引用。
+`active` 与 `deps` 按各根线程直接依赖的书写顺序深度优先平铺依赖，每个依赖在同一根清单中仅输出一次。有效依赖固定依次包含 `id`、`title`、`goal`（去除说明注释的完整 Markdown）、`chain`（从根线程到该节点的首次发现链）四列，不输出 status；无依赖时输出 `（无依赖）`。悬空依赖保留四列且标题与目标为空，附加 `error`；依赖成环时输出 `cycle` 诊断并继续其余分支，这两种情况退出码均为 0。
+
+按核心 key 而非可配置 label 识别内容，向用户复述目标、当前进展与建议的下一步。默认不请求确认；仅当当前需求与线程内容显著分歧且继续可能造成严重后果时，Agent SHALL 请求确认或纠正，并尽可能通过 QA 提出。校准复述 SHALL 直接携带本次 `active` 返回的平铺依赖清单（序号、标题、目标与依赖链，悬空引用明确标记），MUST NOT 逐层调用 `meta` 或 `goal` 组装依赖闭包，也不回写依赖方卷宗。推进时若某条依赖的目标仍不足以支撑当前工作，再按需用 `thread` 读取该依赖的完整卷宗；多个已确定需要的目标合并在同一次调用，不得无差别读取全部文件引用。
 - 若活跃线程 slug（目录名去掉 `NNNN-`）精确等于 `unnamed-pending`，Agent SHALL 在校准复述前据卷宗标题（必要时参考核心 `goal`）生成英文 kebab-case slug，调用 `POST /api/threads/:id/rename`（body `{"root": <项目根>, "slug": <新slug>}`）命名。MUST NOT 询问确认，仅处理当前活跃线程；slug 冲突时换名重试，服务不可达或失败时跳过并说明，下一会话再试。命名结果 SHALL 一并报告。
 - 若文件为空或不存在，表示无活跃线程，不执行校准，正常工作。
 

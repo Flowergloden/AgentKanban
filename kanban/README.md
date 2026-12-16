@@ -19,18 +19,21 @@ kanban/
 
 `thread.schema.json` 的 `version` 当前为 1，`fields` 是有序数组。每项包含稳定 `key`、显示 `label`、`type`、`description`，以及可选的 `required`、`default`；`select` 还必须配置非空且不重复的 `options`，`file` 的 `default` 是项目相对路径数组（缺省为 `[]`）。key 使用小写英文 kebab-case，key 与 label 均不得重复。
 
-六个核心字段必须各出现一次且类型固定：
+每份卷宗的标题和目标是程序内置的固定结构：标题取首个 `# <标题>` H1，目标取固定 `## 目标` 小节（携带 `<!-- kanban:field=goal -->` 标记），正文可以为空，二者都不需要在 `thread.schema.json` 中配置。
+
+项目 schema 的 `fields` 描述其余五个可配置核心字段，必须各出现一次且类型固定：
 
 | key | 默认 label | 类型 | 用途 |
 |---|---|---|---|
 | `status` | `status` | select | 固定四态：立项、规划、实现、完成；默认立项 |
-| `goal` | `目标` | markdown | 线程目标 |
 | `completed` | `已完成的工作` | markdown | 进展与归档蒸馏 |
 | `decisions` | `决策` | markdown | 决定及其原因 |
 | `changes` | `Changes` | markdown | 可选 OpenSpec change 名称列表 |
 | `dependencies` | `依赖` | reference | 可选核心线程依赖 |
 
-label、description 和字段顺序可改，核心 key 与类型不可改。`title` 是卷宗 H1 系统元数据，不是 schema 字段。schema 缺失时读取使用内置默认结构；文件存在但非法时会报错，不能靠删除核心字段或改成未知类型来绕过。
+这五个核心字段的 label、description 和字段顺序可改，key 与类型不可改。旧配置中已有的 `goal` 条目仍可读取，系统会将其归一化为内置固定目标（自定义 label、default、required、description 不影响新建卷宗与有效字段），读取时不会改写配置文件；旧自定义 label 仅在解析无 key 标记的旧卷宗时作为兼容别名使用，若与其他字段映射冲突会按歧义报错。
+
+`title` 是卷宗 H1 系统元数据，不是 schema 字段。schema 缺失时读取使用内置默认结构；文件存在但非法时会报错，不能靠删除核心字段或改成未知类型来绕过。
 
 ### 视图清单（views）
 
@@ -72,9 +75,9 @@ label、description 和字段顺序可改，核心 key 与类型不可改。`tit
 
 ## 创建与生成格式
 
-推荐通过看板页面“新建线程”或创建接口生成：程序分配序号与 slug，写入标题、核心 status 默认值、字段说明、select 选项注释和稳定 key 标记，并可把目标描述写入核心 `goal`。slug 留空时使用 `unnamed-pending` 占位，由 Agent 在活跃线程校准时命名；该保留字不可显式使用。
+推荐通过看板页面“新建线程”或创建接口生成：程序分配序号与 slug，写入固定 H1 标题、核心 status 默认值、固定 `## 目标` 小节（可同时填入目标描述），再按 schema 顺序写出其余字段的说明、select 选项注释和稳定 key 标记。slug 留空时使用 `unnamed-pending` 占位，由 Agent 在活跃线程校准时命名；该保留字不可显式使用。
 
-纯文本创建时，在 `kanban/threads/` 新建 `<NNNN>-<slug>/thread.md`，按 schema 顺序写出字段。例如默认核心目标字段：
+纯文本创建时，在 `kanban/threads/` 新建 `<NNNN>-<slug>/thread.md`，先写固定标题、status 和目标小节，再按 schema 顺序写出其余字段。例如：
 
 ```markdown
 # 用户认证
@@ -84,12 +87,12 @@ status: 立项
 ## 目标
 
 <!-- kanban:field=goal -->
-<!-- 这条线程要达成的目标。 -->
+<!-- 创建时填写：这条线程要达成的笼统目标（如实现某模块、验证某想法）。 -->
 
 打通登录与注册
 ```
 
-其余 H2 字段同样使用 `## <label>` 和 `<!-- kanban:field=<key> -->`。`status` 只有前缀行，不建 H2。新文档的标记使 label 后续改名仍不影响识别；旧文档没有标记时依次按当前 label 和核心旧默认 label 识别。重复、冲突或未知标记不会由服务猜测写入。
+其余 H2 字段同样使用 `## <label>` 和 `<!-- kanban:field=<key> -->`。`status` 只有前缀行，不建 H2。新文档的标记使 label 后续改名仍不影响识别；旧文档没有标记时依次按当前 label、核心旧默认 label（以及存量 schema 中 goal 的旧自定义 label）识别。重复、冲突或未知标记不会由服务猜测写入。
 
 schema 新增字段时，旧卷宗读取为空值，Agent 读取脚本或手动 init 会在文档末尾补建；schema 移除字段后，原小节作为未映射内容只读保留。修改 description 或选项后，读取脚本与手动 init 会按当前 schema 刷新旧卷宗注释；字段顺序变化不会重排已有小节。存在缺标题/status、status 非法或字段映射重复、歧义、未知标记时，init 不猜测修复并原样保留。
 

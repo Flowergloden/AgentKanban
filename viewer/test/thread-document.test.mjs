@@ -4,7 +4,7 @@ import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import * as threads from '../server/threads.mjs';
-import { defaultSchema } from '../server/schema.mjs';
+import { defaultSchema, defaultSchemaConfig, loadSchema, validateSchema } from '../server/schema.mjs';
 import { generateThread, initThreadDocument, parseDocument } from '../server/thread-document.mjs';
 
 async function project(t) {
@@ -154,6 +154,66 @@ test('init 保留 BOM 与 CRLF，遇到映射歧义时原样返回', () => {
   const generated = generateThread('歧义', schema);
   const ambiguous = generated + '\n## 重复目标\n\n<!-- kanban:field=goal -->\n另一目标\n';
   assert.equal(initThreadDocument(ambiguous, schema), ambiguous);
+});
+
+test('省略 goal 的默认配置仍创建固定 H1 与空 ## 目标小节，编辑目标时检测指纹冲突', async (t) => {
+  const root = await project(t);
+  const diskSchema = JSON.parse(await readFile(path.join(root, 'kanban', 'thread.schema.json'), 'utf8'));
+  assert.ok(!diskSchema.fields.some((field) => field.key === 'goal'));
+  const { id } = await threads.create(root, '固定结构', 'fixed-structure');
+  const file = path.join(root, 'kanban', 'threads', id, 'thread.md');
+  const created = await readFile(file, 'utf8');
+  assert.ok(created.startsWith('# 固定结构\n\nstatus: 立项\n'));
+  assert.match(created, /## 目标\n\n<!-- kanban:field=goal -->\n<!-- 创建时填写：这条线程要达成的笼统目标（如实现某模块、验证某想法）。 -->\n\n## 已完成的工作/);
+  const schema = await loadSchema(root);
+  assert.equal(parseDocument(created, schema).fields.goal.value, '');
+  assert.deepEqual(parseDocument(created, schema).errors, []);
+
+  const detail = await threads.getThread(root, id);
+  await threads.updateField(root, id, 'goal', '补充目标', detail.fingerprint);
+  const updated = await readFile(file, 'utf8');
+  assert.equal(parseDocument(updated, schema).fields.goal.value, '补充目标');
+  await assert.rejects(threads.updateField(root, id, 'goal', '过期写入', detail.fingerprint), (error) => error.code === 'conflict');
+  assert.equal(await readFile(file, 'utf8'), updated);
+});
+
+test('旧自定义 goal label 卷宗在 init 后归一化为固定 ## 目标，保留空目标、BOM、CRLF 与未映射小节', () => {
+  const config = defaultSchemaConfig();
+  config.fields.splice(1, 0, { key: 'goal', label: '旧目标', type: 'markdown', description: '旧说明。', default: '旧默认目标', required: false });
+  const legacySchema = validateSchema(config);
+  const legacy = '\uFEFF# 旧卷宗\r\n\r\nstatus: 规划\r\n\r\n## 旧目标\r\n\r\n<!-- 旧注释 -->\r\n旧目标正文\r\n\r\n## 额外小节\r\n\r\n保留原文\r\n';
+  const initialized = initThreadDocument(legacy, legacySchema);
+  assert.ok(initialized.startsWith('\uFEFF# 旧卷宗\r\n\r\nstatus: 规划\r\n'));
+  assert.match(initialized, /## 目标\r\n\r\n<!-- kanban:field=goal -->\r\n<!-- 创建时填写：这条线程要达成的笼统目标（如实现某模块、验证某想法）。 -->\r\n\r\n旧目标正文\r\n/);
+  assert.match(initialized, /## 额外小节\r\n\r\n保留原文\r\n/);
+  assert.doesNotMatch(initialized, /旧目标\r|旧说明|旧默认目标|旧注释/);
+  assert.equal(initThreadDocument(initialized, legacySchema), initialized);
+  assert.equal(parseDocument(initialized, legacySchema).fields.goal.value, '旧目标正文');
+
+  const emptyGoal = initThreadDocument('# 空目标\n\nstatus: 立项\n\n## 旧目标\n', legacySchema);
+  assert.match(emptyGoal, /## 目标\n\n<!-- kanban:field=goal -->\n<!-- 创建时填写：这条线程要达成的笼统目标（如实现某模块、验证某想法）。 -->\n\n## 已完成的工作/);
+  assert.equal(parseDocument(emptyGoal, legacySchema).fields.goal.value, '');
+
+  const missingGoal = initThreadDocument('# 缺目标\n\nstatus: 立项\n\n## 已完成的工作\n\n- 进展\n', legacySchema);
+  assert.match(missingGoal, /## 已完成的工作[\s\S]*?- 进展\n\n## 目标\n\n<!-- kanban:field=goal -->/);
+  assert.equal(parseDocument(missingGoal, legacySchema).fields.goal.value, '');
+});
+
+test('旧 goal 别名与其他字段冲突时 init 原样保留且目标写入被拒绝', async (t) => {
+  const root = await project(t);
+  const config = defaultSchemaConfig();
+  config.fields.splice(1, 0, { key: 'goal', label: '已完成的工作', type: 'markdown', description: '旧目标。' });
+  await writeFile(path.join(root, 'kanban', 'thread.schema.json'), JSON.stringify(config));
+  const legacySchema = validateSchema(config);
+  const { id } = await threads.create(root, '别名冲突', 'alias-clash');
+  const file = path.join(root, 'kanban', 'threads', id, 'thread.md');
+  const clashed = '# 别名冲突\n\nstatus: 规划\n\n## 已完成的工作\n\n归属不明\n';
+  await writeFile(file, clashed);
+  assert.equal(initThreadDocument(clashed, legacySchema), clashed);
+  const detail = await threads.getThread(root, id);
+  assert.ok(detail.errors.some((error) => /歧义/.test(error)));
+  await assert.rejects(threads.updateField(root, id, 'goal', '不写入', detail.fingerprint), /重复|歧义/);
+  assert.equal(await readFile(file, 'utf8'), clashed);
 });
 
 test('非法 schema 阻止创建与字段写入，不静默回退', async (t) => {

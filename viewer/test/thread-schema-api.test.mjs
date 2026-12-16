@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { withServer } from './fixture.mjs';
-import { defaultSchema, schemaFingerprint } from '../server/schema.mjs';
+import { defaultSchema, defaultSchemaConfig, schemaFingerprint } from '../server/schema.mjs';
 
 const json = (method, value, headers = {}) => ({ method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(value) });
 
@@ -50,6 +50,72 @@ test('列表与详情返回 schema 驱动投影并保留兼容字段', async (t)
     assert.match(detail.fields.goal.content, /字段|创建时填写/);
     assert.equal(detail.sections['目标'], detail.fields.goal.content);
     assert.deepEqual(detail.unmappedSections.map((section) => section.name), ['未配置']);
+  });
+});
+
+test('省略 goal 配置时列表、详情、创建与编辑均使用内置固定目标', async (t) => {
+  await withServer(t, async ({ url, dir }) => {
+    const root = await registeredProject(url, dir);
+    await fetch(url + '/api/init', json('POST', { root }));
+    const schemaFile = path.join(root, 'kanban', 'thread.schema.json');
+    assert.deepEqual(JSON.parse(await readFile(schemaFile, 'utf8')).fields.map((field) => field.key), ['status', 'completed', 'decisions', 'changes', 'dependencies']);
+
+    const created = await (await fetch(url + '/api/threads', json('POST', { root, title: '内置目标', slug: 'builtin-goal', goal: '接口目标' }))).json();
+    const list = await (await fetch(`${url}/api/threads?root=${encodeURIComponent(root)}`)).json();
+    assert.deepEqual(list.schema.fields.map((field) => field.key), ['status', 'goal', 'completed', 'decisions', 'changes', 'dependencies']);
+    const row = list.threads.find((thread) => thread.id === created.id);
+    assert.equal(row.fields.goal, '接口目标');
+    assert.equal(row.goalExcerpt, '接口目标');
+    assert.deepEqual(row.deps, []);
+
+    const file = path.join(root, 'kanban', 'threads', created.id, 'thread.md');
+    await writeFile(file, await readFile(file, 'utf8') + '\n## 未映射\n\n保留\n');
+    let detail = await (await fetch(`${url}/api/thread?root=${encodeURIComponent(root)}&id=${created.id}`)).json();
+    assert.equal(detail.fields.goal.value, '接口目标');
+    assert.equal(detail.sections['目标'], detail.fields.goal.content);
+    assert.match(detail.sections['目标'], /<!-- 创建时填写：这条线程要达成的笼统目标/);
+
+    const put = await fetch(url + '/api/thread/field', json('PUT', { root, id: created.id, fieldKey: 'goal', content: '更新后目标', fingerprint: detail.fingerprint }));
+    assert.equal(put.status, 200);
+    detail = await (await fetch(`${url}/api/thread?root=${encodeURIComponent(root)}&id=${created.id}`)).json();
+    assert.equal(detail.fields.goal.value, '更新后目标');
+    assert.deepEqual(detail.unmappedSections.map((section) => section.name), ['未映射']);
+  });
+});
+
+test('存量自定义 goal 配置归一化为固定目标投影，旧 label 卷宗可读且配置不回写', async (t) => {
+  await withServer(t, async ({ url, dir }) => {
+    const root = await registeredProject(url, dir);
+    await fetch(url + '/api/init', json('POST', { root }));
+    const legacy = defaultSchemaConfig();
+    legacy.fields.splice(1, 0, { key: 'goal', label: '旧目标', type: 'markdown', description: '旧说明。', default: '旧默认目标', required: false });
+    const schemaFile = path.join(root, 'kanban', 'thread.schema.json');
+    const raw = JSON.stringify(legacy);
+    await writeFile(schemaFile, raw);
+    const oldDir = path.join(root, 'kanban', 'threads', '0001-old-goal');
+    await mkdir(oldDir, { recursive: true });
+    await writeFile(path.join(oldDir, 'thread.md'), '# 旧线程\n\nstatus: 规划\n\n## 旧目标\n\n旧目标正文\n');
+
+    const list = await (await fetch(`${url}/api/threads?root=${encodeURIComponent(root)}`)).json();
+    assert.deepEqual(list.schema, defaultSchema());
+    const oldRow = list.threads.find((thread) => thread.id === '0001-old-goal');
+    assert.equal(oldRow.fields.goal, '旧目标正文');
+    assert.equal(oldRow.goalExcerpt, '旧目标正文');
+
+    const created = await (await fetch(url + '/api/threads', json('POST', { root, title: '新线程', slug: 'new-goal' }))).json();
+    const newRow = (await (await fetch(`${url}/api/threads?root=${encodeURIComponent(root)}`)).json()).threads.find((thread) => thread.id === created.id);
+    assert.equal(newRow.fields.goal, '');
+    assert.equal(newRow.goalExcerpt, '');
+    const createdText = await readFile(path.join(root, 'kanban', 'threads', created.id, 'thread.md'), 'utf8');
+    assert.match(createdText, /## 目标\n\n<!-- kanban:field=goal -->/);
+    assert.doesNotMatch(createdText, /旧目标|旧默认目标|旧说明/);
+
+    const oldDetail = await (await fetch(`${url}/api/thread?root=${encodeURIComponent(root)}&id=0001-old-goal`)).json();
+    assert.equal(oldDetail.fields.goal.value, '旧目标正文');
+    assert.equal(oldDetail.sections['目标'], oldDetail.fields.goal.content);
+    const put = await fetch(url + '/api/thread/field', json('PUT', { root, id: '0001-old-goal', fieldKey: 'goal', content: '新目标正文', fingerprint: oldDetail.fingerprint }));
+    assert.equal(put.status, 200);
+    assert.equal(await readFile(schemaFile, 'utf8'), raw);
   });
 });
 

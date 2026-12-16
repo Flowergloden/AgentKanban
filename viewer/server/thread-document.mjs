@@ -1,4 +1,4 @@
-import { CORE_FIELDS } from './schema.mjs';
+import { CORE_FIELDS, GOAL_FIELD, goalLabelAliases } from './schema.mjs';
 import { parseField, serializeField } from './field-types.mjs';
 
 export class DocumentError extends Error {
@@ -17,6 +17,14 @@ const cleanLines = (lines) => {
 const clean = (lines) => cleanLines(lines).join('\n');
 const markerPattern = /<!--\s*kanban:field=([a-z0-9-]+)\s*-->/g;
 const emptyValue = (field) => field.type === 'reference' || field.type === 'file' ? [] : '';
+
+function effectiveFields(schema) {
+  if (schema.fields.some((field) => field.key === 'goal')) return schema.fields;
+  const fields = [...schema.fields];
+  const statusIndex = fields.findIndex((field) => field.key === 'status');
+  fields.splice(statusIndex + 1, 0, GOAL_FIELD);
+  return fields;
+}
 
 function sectionContent(section) {
   if (!section) return '';
@@ -57,7 +65,9 @@ export function parseDocument(text, schema) {
     }
   });
 
-  const byKey = new Map(schema.fields.map((field) => [field.key, field]));
+  const schemaFields = effectiveFields(schema);
+  const byKey = new Map(schemaFields.map((field) => [field.key, field]));
+  const goalAliases = goalLabelAliases(schema);
   const errors = [];
   const claim = (section, field, reason) => {
     if (!field || field.key === 'status') {
@@ -87,6 +97,22 @@ export function parseDocument(text, schema) {
     if (!field) errors.push(`小节 ${section.name}：${section.reason}`);
   }
 
+  const candidatesFor = (name, pass) => {
+    const candidates = [];
+    const push = (field) => {
+      if (field && field.key !== 'status' && !candidates.some((item) => item.key === field.key)) candidates.push(field);
+    };
+    if (pass === 'current') {
+      for (const field of schemaFields) if (field.label === name) push(field);
+    } else {
+      for (const [key, core] of Object.entries(CORE_FIELDS)) {
+        if (key !== 'status' && core.label === name) push(byKey.get(key));
+      }
+    }
+    if (goalAliases.includes(name)) push(byKey.get('goal'));
+    return candidates;
+  };
+
   for (const pass of ['current', 'legacy']) {
     const remaining = sections.filter((section) => !section.assignedKey && !section.reason && !section.markers.length);
     const names = new Map();
@@ -95,13 +121,15 @@ export function parseDocument(text, schema) {
       names.get(section.name).push(section);
     }
     for (const [name, matches] of names) {
-      let field;
-      if (pass === 'current') field = schema.fields.find((item) => item.key !== 'status' && item.label === name);
-      else {
-        const coreKey = Object.keys(CORE_FIELDS).find((key) => key !== 'status' && CORE_FIELDS[key].label === name);
-        field = byKey.get(coreKey);
+      const candidates = candidatesFor(name, pass);
+      if (!candidates.length) continue;
+      if (candidates.length > 1) {
+        const reason = `小节 ${name} 的字段映射歧义：${candidates.map((field) => field.key).join('、')}`;
+        for (const section of matches) section.reason = reason;
+        errors.push(reason);
+        continue;
       }
-      if (!field) continue;
+      const field = candidates[0];
       if (matches.length > 1) {
         for (const section of matches) section.reason = `字段 ${field.key} 的 label 映射重复`;
         errors.push(`字段 ${field.key} 的 label 映射重复或歧义：${name}`);
@@ -110,7 +138,7 @@ export function parseDocument(text, schema) {
   }
 
   const fields = {};
-  for (const field of schema.fields) {
+  for (const field of schemaFields) {
     if (field.key === 'status') {
       fields.status = { value: status, content: status, missing: statusLine < 0 };
       continue;
@@ -126,7 +154,7 @@ export function parseDocument(text, schema) {
   if (!title) errors.push('缺少标题行');
   if (statusLine < 0) errors.push('缺少 status 行');
   else if (!statusField.options.includes(status)) errors.push(`status 非法：${status || '(空)'}`);
-  for (const field of schema.fields) {
+  for (const field of schemaFields) {
     if (field.key === 'status') continue;
     const entry = fields[field.key];
     if (field.type === 'select' && entry.value && !field.options.includes(entry.value)) errors.push(`字段 ${field.key} 的值非法：${entry.value}`);
@@ -169,11 +197,12 @@ function appendField(lines, field, configured) {
 }
 
 export function generateThread(title, schema, goal = '') {
-  const status = schema.fields.find((field) => field.key === 'status');
+  const fields = effectiveFields(schema);
+  const status = fields.find((field) => field.key === 'status');
   const lines = [`# ${title}`, '', `status: ${status.default}`, ''];
   const comment = statusComment(status);
   if (comment) lines.push(comment, '');
-  for (const field of schema.fields) {
+  for (const field of fields) {
     if (field.key === 'status') continue;
     appendField(lines, field, field.key === 'goal' && goal ? goal : field.default);
   }
@@ -216,14 +245,15 @@ export function initThreadDocument(text, schema) {
   if (fatal) return source;
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   const bom = source.startsWith('\uFEFF') ? '\uFEFF' : '';
-  const status = schema.fields.find((field) => field.key === 'status');
+  const fields = effectiveFields(schema);
+  const status = fields.find((field) => field.key === 'status');
   const lines = [`# ${parsed.title}`, '', `status: ${parsed.status}`, ''];
   const comment = statusComment(status);
   if (comment) lines.push(comment, '');
   const emitted = new Set();
   for (const section of parsed.sections) {
     if (section.assignedKey) {
-      const field = schema.fields.find((item) => item.key === section.assignedKey);
+      const field = fields.find((item) => item.key === section.assignedKey);
       emitted.add(field.key);
       const content = stripLeadingComments(sectionContent(section));
       const value = field.type === 'reference' || field.type === 'file' ? parseField(content, field) : content;
@@ -234,7 +264,7 @@ export function initThreadDocument(text, schema) {
       lines.push('');
     }
   }
-  for (const field of schema.fields) {
+  for (const field of fields) {
     if (field.key === 'status' || emitted.has(field.key)) continue;
     appendField(lines, field, field.default);
   }
@@ -242,7 +272,7 @@ export function initThreadDocument(text, schema) {
 }
 
 export function updateDocument(text, schema, fieldKey, value) {
-  const field = schema.fields.find((item) => item.key === fieldKey);
+  const field = effectiveFields(schema).find((item) => item.key === fieldKey);
   if (!field) throw new DocumentError('bad-request', `当前 schema 未配置字段：${fieldKey}`);
   const content = serializeField(value, field);
   const parsed = parseDocument(text, schema);

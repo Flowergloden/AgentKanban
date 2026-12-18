@@ -3,22 +3,30 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { CORE_FIELDS, defaultSchema, defaultSchemaConfig, goalLabelAliases, loadSchema, schemaFingerprint, validateSchema } from '../server/schema.mjs';
+import { defaultSchema, defaultSchemaConfig, goalLabelAliases, loadSchema, schemaFingerprint, validateSchema } from '../server/schema.mjs';
 import { parseDocument } from '../server/thread-document.mjs';
 
-test('缺文件回退到包含内置 goal 与五个可配置核心字段的有效 schema', async (t) => {
+test('缺文件回退到包含内置 goal、五个可配置核心字段与文档字段的有效 schema', async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-schema-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const schema = await loadSchema(root);
   assert.deepEqual(schema, defaultSchema());
-  assert.deepEqual(schema.fields.map((field) => field.key), Object.keys(CORE_FIELDS));
-  assert.deepEqual(defaultSchemaConfig().fields.map((field) => field.key), ['status', 'completed', 'decisions', 'changes', 'dependencies']);
+  assert.deepEqual(schema.fields.map((field) => field.key), ['status', 'goal', 'completed', 'decisions', 'docs', 'changes', 'dependencies']);
+  assert.deepEqual(defaultSchemaConfig().fields.map((field) => field.key), ['status', 'completed', 'decisions', 'docs', 'changes', 'dependencies']);
   assert.deepEqual(schema.fields[1], {
     key: 'goal',
     label: '目标',
     type: 'markdown',
     description: '创建时填写：这条线程要达成的笼统目标（如实现某模块、验证某想法）。',
     required: true,
+  });
+  assert.deepEqual(schema.fields.find((field) => field.key === 'docs'), {
+    key: 'docs',
+    label: '文档',
+    type: 'file',
+    description: '（可选）本线程涉及到的文档。一行一条',
+    required: false,
+    default: [],
   });
   assert.deepEqual(schema.fields[0].options, ['立项', '规划', '实现', '完成']);
   assert.match(schemaFingerprint(schema), /^[a-f0-9]{64}$/);
@@ -38,11 +46,11 @@ test('省略 goal 的配置补入内置 goal 且不回写，其他字段占用�
   const custom = defaultSchemaConfig();
   custom.fields.push({ key: 'notes', label: '备注', type: 'markdown', description: '备注。' });
   const reordered = validateSchema(custom);
-  assert.deepEqual(reordered.fields.map((field) => field.key), ['status', 'goal', 'completed', 'decisions', 'changes', 'dependencies', 'notes']);
+  assert.deepEqual(reordered.fields.map((field) => field.key), ['status', 'goal', 'completed', 'decisions', 'docs', 'changes', 'dependencies', 'notes']);
 
   const occupied = defaultSchemaConfig();
   occupied.fields.push({ key: 'notes', label: '目标', type: 'markdown', description: '备注。' });
-  assert.throws(() => validateSchema(occupied), /\$\.fields\[5\]\.label 重复：目标/);
+  assert.throws(() => validateSchema(occupied), /\$\.fields\[6\]\.label 重复：目标/);
 });
 
 test('存量 goal 自定义属性归一化为内置定义，旧 label 仅作读取别名且不改写配置', async (t) => {
@@ -106,7 +114,7 @@ test('合法自定义字段按顺序保留并规范化引用默认值', async ()
   assert.deepEqual(schema.fields.at(-1).default, ['0002']);
 });
 
-test('file 字段规范化默认路径并支持 required，默认 schema 不增加核心文件字段', () => {
+test('file 字段规范化默认路径并支持 required，默认 schema 仅包含非核心文档字段', () => {
   const input = defaultSchema();
   input.fields.push(
     { key: 'artifacts', label: '项目文件', type: 'file', description: '交付文件。', default: ['docs\\指南//a.md', 'docs/指南/a.md', '缺失也可.txt'] },
@@ -115,7 +123,7 @@ test('file 字段规范化默认路径并支持 required，默认 schema 不增�
   const schema = validateSchema(input);
   assert.deepEqual(schema.fields.at(-2).default, ['docs/指南/a.md', '缺失也可.txt']);
   assert.deepEqual(schema.fields.at(-1).default, []);
-  assert.ok(!defaultSchema().fields.some((field) => field.type === 'file'));
+  assert.deepEqual(defaultSchema().fields.filter((field) => field.type === 'file').map((field) => field.key), ['docs']);
 
   const required = defaultSchema();
   required.fields.push({ key: 'required-files', label: '必填文件', type: 'file', description: '必填。', required: true, default: ['docs/a.md'] });

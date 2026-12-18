@@ -436,7 +436,7 @@ Kimi 插件 SHALL 保留 /kanban:open 及等价 skill；Codex 与 Claude Code SH
 #### Scenario: 项目自有模板缺失时使用内置模板
 
 - **WHEN** 旧项目仍缺少模板文件，或新项目从未创建模板文件
-- **THEN** 服务使用内置默认 schema 生成包含六个核心字段、原状态选项与字段说明的卷宗，不读取或补建模板
+- **THEN** 服务使用内置默认 schema 生成包含六个核心字段、默认文档文件字段、原状态选项与字段说明的卷宗，不读取或补建模板
 
 #### Scenario: 自定义 schema 生成字段注释
 

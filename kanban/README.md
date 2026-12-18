@@ -31,7 +31,7 @@ kanban/
 | `changes` | `Changes` | markdown | 可选 OpenSpec change 名称列表 |
 | `dependencies` | `依赖` | reference | 可选核心线程依赖 |
 
-这五个核心字段的 label、description 和字段顺序可改，key 与类型不可改。旧配置中已有的 `goal` 条目仍可读取，系统会将其归一化为内置固定目标（自定义 label、default、required、description 不影响新建卷宗与有效字段），读取时不会改写配置文件；旧自定义 label 仅在解析无 key 标记的旧卷宗时作为兼容别名使用，若与其他字段映射冲突会按歧义报错。
+这五个核心字段的 label、description 和字段顺序可改，key 与类型不可改。默认 schema 还在 `decisions` 与 `changes` 之间配置非核心 `file` 字段 `docs`（默认 label 为 `文档`），用于按一行一条记录本线程涉及的项目文档，默认值为空列表。旧配置中已有的 `goal` 条目仍可读取，系统会将其归一化为内置固定目标（自定义 label、default、required、description 不影响新建卷宗与有效字段），读取时不会改写配置文件；旧自定义 label 仅在解析无 key 标记的旧卷宗时作为兼容别名使用，若与其他字段映射冲突会按歧义报错。
 
 `title` 是卷宗 H1 系统元数据，不是 schema 字段。schema 缺失时读取使用内置默认结构；文件存在但非法时会报错，不能靠删除核心字段或改成未知类型来绕过。
 

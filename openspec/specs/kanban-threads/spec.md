@@ -22,7 +22,7 @@
 
 ### Requirement: 线程卷宗包含必备小节
 
-每份 `thread.md` SHALL 具有程序内置的固定标题与目标：标题使用卷宗首个 H1，目标使用默认 `## 目标` 小节并携带稳定 `goal` 标记；新建卷宗 MUST 生成这两处结构，不依赖 schema 是否配置对应字段。项目 schema SHALL 描述 `status`、`completed`、`decisions`、`changes`、`dependencies` 五个可配置核心字段，默认 label 依次为 `status`、`已完成的工作`、`决策`、`Changes`、`依赖`。决策字段的说明 SHALL 要求每条决策同时包含决定内容与原因。项目 SHALL 以 `kanban/thread.schema.json` 和程序生成器提供其余新建卷宗结构，不再以 `kanban/templates/thread.md` 作为创建依据。
+每份 `thread.md` SHALL 具有程序内置的固定标题与目标：标题使用卷宗首个 H1，目标使用默认 `## 目标` 小节并携带稳定 `goal` 标记；新建卷宗 MUST 生成这两处结构，不依赖 schema 是否配置对应字段。项目 schema SHALL 描述 `status`、`completed`、`decisions`、`changes`、`dependencies` 五个可配置核心字段，默认 label 依次为 `status`、`已完成的工作`、`决策`、`Changes`、`依赖`。默认 schema 还在 `decisions` 与 `changes` 之间包含非核心 `file` 字段 `docs`，默认 label 为 `文档`，用于记录本线程涉及的项目文档。决策字段的说明 SHALL 要求每条决策同时包含决定内容与原因。项目 SHALL 以 `kanban/thread.schema.json` 和程序生成器提供其余新建卷宗结构，不再以 `kanban/templates/thread.md` 作为创建依据。
 
 #### Scenario: 从模板创建线程
 
@@ -231,7 +231,7 @@ kanban 工作流的四条 Agent 常驻约定（会话校准、拐点捕获、归
 #### Scenario: 使用默认 schema
 
 - **WHEN** 项目尚无自定义 `thread.schema.json`
-- **THEN** 有效结构包含固定标题与目标、五个可配置核心字段、status 四态及默认说明，并显式包含全部字段表格、核心 status 看板和核心 dependencies 引用图三个视图
+- **THEN** 有效结构包含固定标题与目标、五个可配置核心字段、非核心 docs 文件字段、status 四态及默认说明，并显式包含全部字段表格、核心 status 看板和核心 dependencies 引用图三个视图
 
 #### Scenario: 增加自定义字段
 

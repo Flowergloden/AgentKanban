@@ -33,10 +33,11 @@ export const DEFAULT_SCHEMA = Object.freeze({
   version: 1,
   fields: Object.freeze([
     Object.freeze({ key: 'status', label: 'status', type: 'select', description: '线程生命周期。', options: STATUS_OPTIONS, default: '立项', required: true }),
-    Object.freeze({ key: 'completed', label: '已完成的工作', type: 'markdown', description: '每完成一段工作，在此追加一条记录（含日期与概要），小需求一句话即可，无需关联 change。若使用 OpenSpec：属于本线程的 change 归档后，其蒸馏总结也追加在这里。' }),
-    Object.freeze({ key: 'decisions', label: '决策', type: 'markdown', description: '每条决策 MUST 同时包含“决定了什么”与“为什么”，格式：\n- **决定**：……\n  **原因**：……' }),
-    Object.freeze({ key: 'changes', label: 'Changes', type: 'markdown', description: '（可选）关联的 OpenSpec change 名字列表，仅当本线程使用 OpenSpec 工作流时才登记；不使用时留空即可。一行一条（仅名字，松耦合引用），例如：\n- add-xxx' }),
-    Object.freeze({ key: 'dependencies', label: '依赖', type: 'reference', description: '（可选）本线程依赖的其他线程：纯序号、一行一条，仅记录关系，不约束状态流转或完成。' }),
+    Object.freeze({ key: 'completed', label: '已完成的工作', type: 'markdown', description: '每完成一段工作，在此追加一条记录（含日期与概要），小需求一句话即可，无需关联 change。若使用 OpenSpec：属于本线程的 change 归档后，其蒸馏总结也追加在这里。', required: false }),
+    Object.freeze({ key: 'decisions', label: '决策', type: 'markdown', description: '每条决策 MUST 同时包含“决定了什么”与“为什么”，格式：\n- **决定**：……\n  **原因**：……', required: false }),
+    Object.freeze({ key: 'docs', label: '文档', type: 'file', description: '（可选）本线程涉及到的文档。一行一条', required: false }),
+    Object.freeze({ key: 'changes', label: 'Changes', type: 'markdown', description: '（可选）关联的 OpenSpec change 名字列表，仅当本线程使用 OpenSpec 工作流时才登记；不使用时留空即可。一行一条（仅名字，松耦合引用），例如：\n- add-xxx', required: false }),
+    Object.freeze({ key: 'dependencies', label: '依赖', type: 'reference', description: '（可选）本线程依赖的其他线程：纯序号、一行一条，仅记录关系，不约束状态流转或完成。', required: false }),
   ]),
   views: DEFAULT_VIEWS,
 });

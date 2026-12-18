@@ -58,13 +58,14 @@ test('省略 goal 配置时列表、详情、创建与编辑均使用内置固�
     const root = await registeredProject(url, dir);
     await fetch(url + '/api/init', json('POST', { root }));
     const schemaFile = path.join(root, 'kanban', 'thread.schema.json');
-    assert.deepEqual(JSON.parse(await readFile(schemaFile, 'utf8')).fields.map((field) => field.key), ['status', 'completed', 'decisions', 'changes', 'dependencies']);
+    assert.deepEqual(JSON.parse(await readFile(schemaFile, 'utf8')).fields.map((field) => field.key), ['status', 'completed', 'decisions', 'docs', 'changes', 'dependencies']);
 
     const created = await (await fetch(url + '/api/threads', json('POST', { root, title: '内置目标', slug: 'builtin-goal', goal: '接口目标' }))).json();
     const list = await (await fetch(`${url}/api/threads?root=${encodeURIComponent(root)}`)).json();
-    assert.deepEqual(list.schema.fields.map((field) => field.key), ['status', 'goal', 'completed', 'decisions', 'changes', 'dependencies']);
+    assert.deepEqual(list.schema.fields.map((field) => field.key), ['status', 'goal', 'completed', 'decisions', 'docs', 'changes', 'dependencies']);
     const row = list.threads.find((thread) => thread.id === created.id);
     assert.equal(row.fields.goal, '接口目标');
+    assert.deepEqual(row.fields.docs, []);
     assert.equal(row.goalExcerpt, '接口目标');
     assert.deepEqual(row.deps, []);
 

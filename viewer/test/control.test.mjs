@@ -77,3 +77,30 @@ test('failed legacy migration surfaces startup diagnostic without damaging sourc
   await assert.rejects(exec(process.execPath, [controlFile, 'start'], { env, timeout: 9000 }), /注册表损坏/);
   assert.equal(await readFile(oldFile, 'utf8'), '{damaged');
 });
+
+test('truncateLogWithRetry retries transient file lock until released and surfaces persistent lock', async () => {
+  const { truncateLogWithRetry } = await import('../server/manager.mjs');
+  let attempts = 0;
+  await truncateLogWithRetry('C:\\dummy.log', {
+    timeoutMs: 1000,
+    writeFileImpl: async () => {
+      attempts++;
+      if (attempts < 3) { const e = new Error('busy'); e.code = 'EBUSY'; throw e; }
+    },
+    sleepImpl: async () => {},
+  });
+  assert.equal(attempts, 3);
+
+  let failedAttempts = 0;
+  await assert.rejects(truncateLogWithRetry('C:\\dummy.log', {
+    timeoutMs: 50,
+    writeFileImpl: async () => { failedAttempts++; const e = new Error('busy'); e.code = 'EBUSY'; throw e; },
+    sleepImpl: async () => {},
+  }), (error) => error.code === 'EBUSY');
+  assert.ok(failedAttempts >= 2);
+
+  await assert.rejects(truncateLogWithRetry('C:\\dummy.log', {
+    writeFileImpl: async () => { const e = new Error('denied'); e.code = 'ENOENT'; throw e; },
+    sleepImpl: async () => {},
+  }), (error) => error.code === 'ENOENT');
+});

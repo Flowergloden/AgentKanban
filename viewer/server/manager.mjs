@@ -44,6 +44,19 @@ async function waitFor(predicate, timeout) {
   }
   return null;
 }
+export async function truncateLogWithRetry(logFile, { timeoutMs = 4000, writeFileImpl = fs.writeFile, sleepImpl = sleep } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      await writeFileImpl(logFile, '');
+      return;
+    } catch (error) {
+      if (!['EBUSY', 'EPERM', 'EACCES'].includes(error?.code) || Date.now() >= deadline) throw error;
+      await sleepImpl(100);
+    }
+  }
+}
+
 async function launch(mode) {
   const { dataDir } = registryPaths();
   await fs.mkdir(dataDir, { recursive: true });
@@ -51,7 +64,7 @@ async function launch(mode) {
   const scriptPath = fileURLToPath(new URL('./server.mjs', import.meta.url));
   let launcher;
   if (process.platform === 'win32') {
-    await fs.writeFile(logFile, '');
+    await truncateLogWithRetry(logFile);
     launcher = await launchWindowsService({ scriptPath, cwd: os.tmpdir(), logFile, mode });
   } else {
     const log = await fs.open(logFile, 'w');

@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { spawn } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   WindowsLaunchError,
-  buildLauncherScript,
+  buildCmdLauncherScript,
   collectLaunchEnv,
   launchWindowsService,
   runPowerShell,
@@ -27,13 +27,10 @@ function fakeChild() {
   return child;
 }
 
-function decodeLauncherConfig(commandLine) {
-  const match = commandLine.match(/-EncodedCommand ([A-Za-z0-9+/=]+)$/);
-  assert.ok(match, 'WMI 命令行必须携带 -EncodedCommand');
-  const launcherScript = Buffer.from(match[1], 'base64').toString('utf16le');
-  const configMatch = launcherScript.match(/FromBase64String\('([A-Za-z0-9+/=]+)'\)/);
-  assert.ok(configMatch, '独立启动器必须携带 base64 JSON 配置');
-  return JSON.parse(Buffer.from(configMatch[1], 'base64').toString('utf8'));
+function cmdFileOf(commandLine) {
+  const match = commandLine.match(/^cmd\.exe \/d \/c "(.+)"$/);
+  assert.ok(match, 'WMI 命令行必须通过 cmd.exe /d /c 调用临时启动脚本');
+  return match[1];
 }
 
 const windowsOnly = { skip: process.platform !== 'win32' ? '仅 Windows 具备 PowerShell 与 WMI' : false };
@@ -73,32 +70,44 @@ test('环境名单仅保留 AGENT_KANBAN_*、KIMI_CODE_HOME、运行必需项与
     assert.equal(dropped in picked, false, `不应传递 ${dropped}`);
 });
 
-test('编码启动配置保留中文与空格路径、初始模式和环境名单', async () => {
+test('cmd 启动脚本保留中文与空格路径、初始模式和环境名单并转义百分号', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'kanban-launch-mock-'));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }));
   const calls = [];
+  const scripts = [];
   const runner = async (invocation) => {
     calls.push(invocation);
+    scripts.push(await readFile(cmdFileOf(invocation.env.KANBAN_WMI_LAUNCH_COMMAND), 'utf8'));
     return { stdout: '{"returnValue":0,"processId":4321}', stderr: '' };
   };
+  const logFile = path.join(dir, '数据 目录', 'service-start.log');
+  const scriptPath = 'C:\\中文 插件\\viewer\\server\\server.mjs';
   const result = await launchWindowsService({
     nodePath: 'C:\\Program Files\\nodejs\\node.exe',
-    scriptPath: 'C:\\中文 插件\\viewer\\server\\server.mjs',
+    scriptPath,
     cwd: 'C:\\工作 目录',
-    logFile: 'C:\\数据 目录\\service-start.log',
+    logFile,
     mode: 'auto',
-    env: { AGENT_KANBAN_PORT: '4790', KIMI_CODE_HOME: 'C:\\kimi 目录', PATH: 'C:\\Windows\\System32', SECRET: 'nope' },
+    env: { AGENT_KANBAN_PORT: '4790', KIMI_CODE_HOME: 'C:\\kimi 目录', PATH: 'C:\\a%b;C:\\Tools', SECRET: 'nope' },
   }, { runner });
-  assert.deepEqual(result, { returnValue: 0, launcherPid: 4321 });
+  assert.equal(result.returnValue, 0);
+  assert.equal(result.launcherPid, 4321);
+  assert.equal(result.scriptFile, cmdFileOf(calls[0].env.KANBAN_WMI_LAUNCH_COMMAND));
   assert.equal(calls.length, 1);
-  const config = decodeLauncherConfig(calls[0].env.KANBAN_WMI_LAUNCH_COMMAND);
-  assert.equal(config.nodePath, 'C:\\Program Files\\nodejs\\node.exe');
-  assert.equal(config.scriptPath, 'C:\\中文 插件\\viewer\\server\\server.mjs');
-  assert.equal(config.cwd, 'C:\\工作 目录');
-  assert.equal(config.logFile, 'C:\\数据 目录\\service-start.log');
-  assert.equal(config.mode, 'auto');
-  assert.equal(config.env.AGENT_KANBAN_PORT, '4790');
-  assert.equal(config.env.AGENT_KANBAN_INITIAL_MODE, 'auto');
-  assert.equal(config.env.KIMI_CODE_HOME, 'C:\\kimi 目录');
-  assert.equal('SECRET' in config.env, false);
+  const script = scripts[0];
+  assert.match(script, /chcp 65001 >nul/);
+  assert.match(script, /setlocal DisableDelayedExpansion/);
+  assert.ok(script.includes('set "AGENT_KANBAN_PORT=4790"'));
+  assert.ok(script.includes('set "PATH=C:\\a%%b;C:\\Tools"'));
+  assert.ok(script.includes('set "AGENT_KANBAN_INITIAL_MODE=auto"'));
+  assert.ok(script.includes('"C:\\Program Files\\nodejs\\node.exe"'));
+  assert.ok(script.includes(`"${scriptPath}"`));
+  assert.ok(script.includes(`2>>"${logFile}"`));
+  assert.ok(script.includes('del "%~f0"'));
+  assert.ok(!script.includes('nope'));
+
+  const direct = buildCmdLauncherScript({ nodePath: 'C:\\n.exe', scriptPath: 'C:\\s.mjs', cwd: 'C:\\', logFile: 'C:\\l.log', mode: 'persistent', env: {} });
+  assert.match(direct, /set "AGENT_KANBAN_INITIAL_MODE=persistent"/);
 });
 
 test('非法路径或初始模式抛出结构化 invalid-config 错误', async () => {
@@ -110,11 +119,14 @@ test('非法路径或初始模式抛出结构化 invalid-config 错误', async (
   assert.throws(() => collectLaunchEnv({}, 'invalid'), (error) => error.code === 'invalid-config');
 });
 
-test('WMI 非零返回映射为 wmi-return 结构化错误，不伪报成功', async () => {
+test('WMI 非零返回映射为 wmi-return 结构化错误并清理临时脚本，不伪报成功', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'kanban-launch-wmi-'));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }));
+  const runner = async () => ({ stdout: '{"returnValue":2,"processId":0}', stderr: '' });
   await assert.rejects(launchWindowsService({
     scriptPath: 'C:\\a\\server.mjs',
-    logFile: 'C:\\a\\service.log',
-  }, { runner: async () => ({ stdout: '{"returnValue":2,"processId":0}', stderr: '' }) }), (error) => {
+    logFile: path.join(dir, 'service.log'),
+  }, { runner }), (error) => {
     assert.ok(error instanceof WindowsLaunchError);
     assert.equal(error.code, 'wmi-return');
     assert.equal(error.details.returnValue, 2);
@@ -122,10 +134,13 @@ test('WMI 非零返回映射为 wmi-return 结构化错误，不伪报成功', a
     assert.match(error.message, /拒绝访问/);
     return true;
   });
+  assert.deepEqual(await readdir(dir), [], 'WMI 返回非零时清理临时 cmd 脚本');
 });
 
-test('PowerShell 异常退出、非法 JSON 与 spawn 失败均返回结构化错误', async () => {
-  const base = { scriptPath: 'C:\\a\\server.mjs', logFile: 'C:\\a\\service.log' };
+test('PowerShell 异常退出、非法 JSON 与 spawn 失败均返回结构化错误', async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'kanban-launch-err-'));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }));
+  const base = { scriptPath: 'C:\\a\\server.mjs', logFile: path.join(dir, 'service.log') };
   await assert.rejects(launchWindowsService(base, {
     runner: () => runPowerShell({ script: 'x', spawnImpl: () => { const c = fakeChild(); queueMicrotask(() => { c.stderr.emit('data', Buffer.from('WMI 服务已禁用')); c.emit('close', 1); }); return c; } }),
   }), (error) => error.code === 'wmi-exit' && /WMI 服务已禁用/.test(error.message));
@@ -149,13 +164,6 @@ test('PowerShell 超时终止子进程并抛出 wmi-timeout', async () => {
   assert.equal(child.killed, true);
 });
 
-test('独立启动器脚本对无效配置写入错误日志', () => {
-  const script = buildLauncherScript({ nodePath: 'C:\\node.exe', scriptPath: 'C:\\s.mjs', cwd: 'C:\\', logFile: 'C:\\l.log', mode: 'auto', env: {} });
-  assert.match(script, /\[kanban-launcher\]/);
-  assert.match(script, /-WindowStyle Hidden/);
-  assert.match(script, /-RedirectStandardError/);
-});
-
 test('真实 PowerShell 错误与超时', windowsOnly, async () => {
   await assert.rejects(runPowerShell({
     script: '[Console]::Error.Write("宿主 WMI 调用失败"); exit 1',
@@ -170,12 +178,14 @@ test('真实 PowerShell 错误与超时', windowsOnly, async () => {
   assert.ok(Date.now() - started < 5_000);
 });
 
-test('真实 WMI 对非法命令行返回非零 ReturnValue', windowsOnly, async () => {
+test('真实 WMI 对非法命令行返回非零 ReturnValue', windowsOnly, async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'kanban-launch-badwmi-'));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }));
   await assert.rejects(launchWindowsService({
     nodePath: process.execPath,
     scriptPath: 'C:\\a\\server.mjs',
     cwd: '',
-    logFile: 'C:\\a\\service.log',
+    logFile: path.join(dir, 'service.log'),
     env: { KANBAN_WMI_LAUNCH_COMMAND: '' },
   }, {
     runner: (invocation) => runPowerShell({
@@ -187,12 +197,11 @@ test('真实 WMI 对非法命令行返回非零 ReturnValue', windowsOnly, async
 
 test('真实 WMI 在中文与空格路径下启动 Node 并传递白名单环境', windowsOnly, async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'kanban-win-launch-'));
-  t.after(() => rm(dir, { recursive: true, force: true }));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }));
   const pluginDir = path.join(dir, '中文 插件', 'viewer');
   const dataDir = path.join(dir, '数据 目录');
   const scriptPath = path.join(pluginDir, 'server', 'probe.mjs');
   const logFile = path.join(dataDir, 'service-start.log');
-  const { mkdir } = await import('node:fs/promises');
   await mkdir(path.dirname(scriptPath), { recursive: true });
   await mkdir(dataDir, { recursive: true });
   await writeFile(scriptPath, [
@@ -210,8 +219,7 @@ test('真实 WMI 在中文与空格路径下启动 Node 并传递白名单环境
     AGENT_KANBAN_PROBE_OUT: outFile,
     SECRET_TOKEN: 'must-not-leak',
   };
-  const { rm: rmFile } = await import('node:fs/promises');
-  await rmFile(outFile, { force: true });
+  await rm(outFile, { force: true });
 
   const result = await launchWindowsService({
     scriptPath,
@@ -236,12 +244,11 @@ test('真实 WMI 在中文与空格路径下启动 Node 并传递白名单环境
   assert.equal(seen.SECRET_TOKEN, null);
 });
 
-test('独立启动器启动 Node 失败时把原因写入启动日志', windowsOnly, async (t) => {
+test('cmd 启动器启动 Node 失败时把原因写入启动日志', windowsOnly, async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'kanban-win-launch-fail-'));
-  t.after(() => rm(dir, { recursive: true, force: true }));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }));
   const scriptPath = path.join(dir, '中文 插件', 'server.mjs');
   const logFile = path.join(dir, '数据 目录', 'service-start.log');
-  const { mkdir } = await import('node:fs/promises');
   await mkdir(path.dirname(scriptPath), { recursive: true });
   await mkdir(path.dirname(logFile), { recursive: true });
   await writeFile(scriptPath, '');
@@ -254,10 +261,10 @@ test('独立启动器启动 Node 失败时把原因写入启动日志', windowsO
   let log = '';
   for (let i = 0; i < 80; i++) {
     log = await readFile(logFile, 'utf8').catch(() => '');
-    if (log.includes('[kanban-launcher]')) break;
+    if (log.includes('node.exe')) break;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  assert.match(log, /\[kanban-launcher\]/);
+  assert.match(log, /cannot find/i);
 });
 
 test('Windows 独立启动失败时报告具体原因，不回退到直接 spawn', windowsOnly, async (t) => {
@@ -339,5 +346,6 @@ test('中文空格插件路径下自定义端口、数据目录、运行模式�
   assert.ok((await shimLog(logFile)).map((call) => call[0]).includes('where'));
   const registry = JSON.parse(await readFile(path.join(dataDir, 'registry.json'), 'utf8'));
   assert.equal(registry.projects[root.replace(/\\/g, '/').toLowerCase()].vcs.type, 'p4');
+  assert.deepEqual((await readdir(dataDir)).filter((name) => name.startsWith('kanban-launch-')), [], '启动成功后临时 cmd 脚本已被清理');
   await exec(process.execPath, [control, 'stop'], { env });
 });

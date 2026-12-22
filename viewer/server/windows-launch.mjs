@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -64,29 +66,20 @@ export function collectLaunchEnv(env = process.env, mode = 'auto') {
   return Object.fromEntries(picked);
 }
 
-export function buildLauncherScript(config) {
-  const encoded = Buffer.from(JSON.stringify(config), 'utf8').toString('base64');
-  return `$ErrorActionPreference = 'Stop'
-$config = $null
-try {
-  $config = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('${encoded}')) | ConvertFrom-Json
-  foreach ($property in $config.env.PSObject.Properties) {
-    [System.Environment]::SetEnvironmentVariable($property.Name, [string]$property.Value, 'Process')
-  }
-  $env:AGENT_KANBAN_INITIAL_MODE = [string]$config.mode
-  $arguments = '"' + ([string]$config.scriptPath).Replace('"', '\\"') + '"'
-  Start-Process -FilePath ([string]$config.nodePath) -ArgumentList $arguments -WorkingDirectory ([string]$config.cwd) -WindowStyle Hidden -RedirectStandardError ([string]$config.logFile) | Out-Null
-} catch {
-  $message = '[kanban-launcher] ' + $_.Exception.Message
-  try {
-    if ($config -and $config.logFile) {
-      [System.IO.File]::WriteAllText([string]$config.logFile, $message + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding -ArgumentList $false))
-    }
-  } catch { }
-  [Console]::Error.Write($message)
-  exit 1
-}
-`;
+export function buildCmdLauncherScript(config) {
+  const setLines = Object.entries(config.env).map(([key, value]) =>
+    `set "${key}=${String(value).replaceAll('%', '%%')}"`);
+  return [
+    '@echo off',
+    'chcp 65001 >nul',
+    'setlocal DisableDelayedExpansion',
+    ...setLines,
+    `set "AGENT_KANBAN_INITIAL_MODE=${config.mode}"`,
+    `cd /d "${config.cwd}"`,
+    `"${config.nodePath}" "${config.scriptPath}" 1>NUL 2>>"${config.logFile}"`,
+    'del "%~f0" >nul 2>&1',
+    '',
+  ].join('\r\n');
 }
 
 // Windows PowerShell 5.1 的 Invoke-CimMethod 无法封送 -ClientOnly 的 Win32_ProcessStartup 嵌入实例，
@@ -175,25 +168,31 @@ export async function launchWindowsService({
     throw new WindowsLaunchError('invalid-config', 'Windows 独立启动需要绝对路径的 nodePath、scriptPath 与 logFile');
   }
   const serviceEnv = collectLaunchEnv(env, mode);
-  const launcherScript = buildLauncherScript({ nodePath, scriptPath, cwd, logFile, mode, env: serviceEnv });
-  const launcherCommand = 'powershell.exe -NoProfile -NonInteractive -EncodedCommand ' +
-    Buffer.from(launcherScript, 'utf16le').toString('base64');
-  const result = await runner({
-    script: WMI_CREATOR_SCRIPT,
-    env: { ...env, KANBAN_WMI_LAUNCH_COMMAND: launcherCommand, KANBAN_WMI_LAUNCH_CWD: cwd },
-    timeoutMs,
-  });
-  let parsed;
+  const cmdFile = path.join(path.dirname(logFile), `kanban-launch-${randomUUID()}.cmd`);
+  await fs.mkdir(path.dirname(cmdFile), { recursive: true });
+  await fs.writeFile(cmdFile, buildCmdLauncherScript({ nodePath, scriptPath, cwd, logFile, mode, env: serviceEnv }), 'utf8');
+  const launcherCommand = `cmd.exe /d /c "${cmdFile}"`;
   try {
-    parsed = JSON.parse(String(result?.stdout ?? '').replace(/^\uFEFF/, '').trim());
+    const result = await runner({
+      script: WMI_CREATOR_SCRIPT,
+      env: { ...env, KANBAN_WMI_LAUNCH_COMMAND: launcherCommand, KANBAN_WMI_LAUNCH_CWD: cwd },
+      timeoutMs,
+    });
+    let parsed;
+    try {
+      parsed = JSON.parse(String(result?.stdout ?? '').replace(/^\uFEFF/, '').trim());
+    } catch (error) {
+      throw new WindowsLaunchError('wmi-output', `本地 PowerShell 返回异常结果：${error.message}`, { stdout: result?.stdout });
+    }
+    const returnValue = Number(parsed?.returnValue);
+    const launcherPid = Number(parsed?.processId) || 0;
+    if (!Number.isInteger(returnValue) || returnValue !== 0) {
+      const reason = WMI_RETURN_REASONS.get(returnValue) || 'WMI 创建进程失败';
+      throw new WindowsLaunchError('wmi-return', `WMI Win32_Process.Create 失败（ReturnValue=${parsed?.returnValue}：${reason}）`, { returnValue: parsed?.returnValue, launcherPid });
+    }
+    return { returnValue, launcherPid, scriptFile: cmdFile };
   } catch (error) {
-    throw new WindowsLaunchError('wmi-output', `本地 PowerShell 返回异常结果：${error.message}`, { stdout: result?.stdout });
+    await fs.rm(cmdFile, { force: true }).catch(() => {});
+    throw error;
   }
-  const returnValue = Number(parsed?.returnValue);
-  const launcherPid = Number(parsed?.processId) || 0;
-  if (!Number.isInteger(returnValue) || returnValue !== 0) {
-    const reason = WMI_RETURN_REASONS.get(returnValue) || 'WMI 创建进程失败';
-    throw new WindowsLaunchError('wmi-return', `WMI Win32_Process.Create 失败（ReturnValue=${parsed?.returnValue}：${reason}）`, { returnValue: parsed?.returnValue, launcherPid });
-  }
-  return { returnValue, launcherPid };
 }

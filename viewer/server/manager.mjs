@@ -49,10 +49,10 @@ async function launch(mode) {
   await fs.mkdir(dataDir, { recursive: true });
   const logFile = path.join(dataDir, 'service-start.log');
   const scriptPath = fileURLToPath(new URL('./server.mjs', import.meta.url));
+  let launcher;
   if (process.platform === 'win32') {
-    const log = await fs.open(logFile, 'w');
-    await log.close();
-    await launchWindowsService({ scriptPath, cwd: os.tmpdir(), logFile, mode });
+    await fs.writeFile(logFile, '');
+    launcher = await launchWindowsService({ scriptPath, cwd: os.tmpdir(), logFile, mode });
   } else {
     const log = await fs.open(logFile, 'w');
     try {
@@ -67,6 +67,7 @@ async function launch(mode) {
     const diagnostic = (await fs.readFile(logFile, 'utf8')).trim().slice(0, 800);
     throw new Error(`服务未能就绪，检查端口 ${port}：${diagnostic || '启动超时或端口占用'}`);
   }
+  if (launcher?.scriptFile) await fs.rm(launcher.scriptFile, { force: true }).catch(() => {});
   return checkService(ready);
 }
 

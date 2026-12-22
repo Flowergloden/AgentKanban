@@ -1191,7 +1191,7 @@ Live Preview SHALL 以 Markdown 原文作为唯一提交内容，用户操作 SH
 
 ### Requirement: Windows 宿主会话清理时共享服务存活
 
-在 Windows 上，由宿主会话启动的共享看板服务 MUST 脱离宿主会话的进程 Job，宿主清理该 Job 时不得终止服务。独立启动 SHALL 保留指定运行配置；能力不可用时 SHALL 报告明确诊断，不得退化为仍受宿主 Job 管理的启动方式。
+在 Windows 上，由宿主会话启动的共享看板服务 MUST 脱离宿主会话的进程 Job，宿主清理该 Job 时不得终止服务。独立启动 SHALL 保留指定运行配置；能力不可用时 SHALL 报告明确诊断，不得退化为仍受宿主 Job 管理的启动方式。Windows 独立启动固定使用 cmd 启动器：由 WMI `Win32_Process.Create` 创建隐藏窗口的 `cmd.exe` 进程执行临时 `.cmd` 脚本，脚本内恢复白名单环境变量（含初始模式）后直接启动 `node server.mjs` 并将标准错误重定向到启动日志；脚本在服务就绪后或执行完毕后清理，不经过内层 PowerShell 宿主。
 
 #### Scenario: Windows 宿主清理会话 Job 后服务存活
 - **WHEN** 看板服务由属于 Windows Job Object 的宿主会话启动，随后宿主终止该 Job
@@ -1203,4 +1203,4 @@ Live Preview SHALL 以 Markdown 原文作为唯一提交内容，用户操作 SH
 
 #### Scenario: Windows 独立启动失败诊断
 - **WHEN** Windows 无法创建独立于宿主 Job 的服务进程
-- **THEN** 启动入口报告具体失败原因，不声称服务已就绪，也不改用仍受宿主 Job 管理的启动方式
+- **THEN** 启动入口报告具体失败原因（含启动日志中的标准错误诊断），不声称服务已就绪，也不改用仍受宿主 Job 管理的启动方式

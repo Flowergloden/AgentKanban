@@ -23,6 +23,7 @@ status: 实现
 - 2026-12-16：完成并归档 `flatten-dependency-context`（`openspec/changes/archive/2026-12-16-flatten-dependency-context`）。动机是将依赖递归、去重与环路控制从提示词移入读取脚本，降低多轮 `meta`/`goal` 调用成本，并把目标从可配置字段中解耦。关键决定：标题（首个 H1）与目标（固定 `## 目标`）改为程序内置结构，可配置核心字段缩减为五个，存量 `goal` 配置归一化兼容且不回写；`read-context.mjs` 复用服务端 `parseDocument`，以显式栈按书写顺序深度优先遍历核心依赖，`active` 与新增 `deps` 一次性输出固定 `id`/`title`/`goal`/`chain` 平铺清单（共享节点去重、悬空与环路可表达且退出码为 0）。已完成 10/10 任务，同步 `kanban-threads` 与 `kanban-viewer` 主规格并更新常驻约定。
 - 2026-12-16：完成并归档 `isolate-windows-service-launch`（`openspec/changes/archive/2026-12-16-isolate-windows-service-launch`）。动机是解决 Windows 上 T3 Code 会话 Settle 时终止进程 Job Object，导致以 `detached` 启动的共享看板服务被一并结束的问题。关键决定：新增 `viewer/server/windows-launch.mjs`，通过本地 PowerShell 调用 WMI `Win32_Process.Create`（`[wmiclass]` 配合 `ShowWindow = 0` 隐藏窗口）建立独立进程树，以 `-EncodedCommand` 传递编码配置并按白名单显式恢复 `AGENT_KANBAN_*`、`KIMI_CODE_HOME`、`PATH` 与 P4 环境；`manager.mjs` 保留启动锁、健康检查与版本协调，独立启动失败直接报错而不回退直接 `spawn`，新模块纳入三宿主发布白名单，`protocolVersion` 保持 1。已完成 7/7 任务并同步 `kanban-viewer` 主规格；真实 T3 Code Settle 验收（隔离端口 65287）确认 Settle 后同会话普通哨兵进程被终止而看板服务 PID 不变、跨项目复用正常，证据记录于 `docs/manual-acceptance.md`。
 - 2026-12-18：默认 schema 与当前工作区配置同步，在 `decisions` 与 `changes` 之间新增非核心 `docs` 文件字段，并保留默认三视图；新建线程默认生成文档引用小节。同步 `kanban-threads`、`kanban-viewer` 规格、操作手册和回归测试；默认配置与工作区 JSON 一致性校验通过，针对性测试 68/68、全量测试 323/323、OpenSpec 校验 3/3 通过。
+- 2026-12-23：完成卷宗压缩提示词调研并落地第一批优化。调研对照 Self-Refine/Reflexion、Huang et al. 自纠错局限、Sleep-time Compute/Letta、Generative Agents、MemoryBank、ACE 与 Anthropic compaction 指南，结论是压缩保真应依赖外部确定性校验而非无反馈自反思循环，避免模型反复全文重写导致细节坍缩，长期有效规则应晋升为决策，原始回查句柄应保留，离线预整理宜产出待确认提案而非后台并发改写。第一批在 `viewer/scripts/check-compression.mjs` 新增 `apply` 子命令与局部拼接（仅替换 `<completed>`/`<decisions>` 正文，保留原注释、标记、BOM/CRLF 与受保护字段，写回前复核目标未变），重写 `viewer/skills/kanban-compress/SKILL.md`（明确读者、空转退出、规则晋升、路径句柄保留、3 组真实示例与标签草稿契约），补充 `viewer/test/compress.test.mjs` 4 个用例并同步 `kanban/README.md`。全量测试 327/327 通过，临时副本端到端 `apply` 与静态提示词对比检查通过；尚未做真实模型压缩召回率对照评测，锚点消失报告与单次定向修复留作第二批候选。
 
 ## 决策
 
@@ -30,6 +31,9 @@ status: 实现
 <!-- 每条决策 MUST 同时包含“决定了什么”与“为什么”，格式：
 - **决定**：……
   **原因**：…… -->
+
+- **决定**：`kanban-compress` 采用“模型只产出 `completed`/`decisions` 两节正文草稿 + 脚本局部拼接与校验 + 无可压信号空转退出”的结构，保持手动触发，不做无外部反馈的开放式自我重写循环和后台自动改写卷宗。
+  **原因**：无外部反馈的自纠错容易越改越差，全文重写会造成细节与格式漂移，后台自动改写存在并发覆盖风险；脚本局部拼接从机制上保护其余字段与格式，空转退出避免对高密度短卷宗做无收益改写，同时保留每次校准读取路径的低噪声。
 
 ## Changes
 

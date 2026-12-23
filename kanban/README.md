@@ -159,7 +159,7 @@ node "<init-thread.mjs 实际路径>" [NNNN 或目录名 ...]
 
 ### 压缩卷宗（可选）
 
-明确要求 Agent“压缩当前线程”或“精简卷宗”才会触发 `kanban-compress`。它按核心 key 整理 completed/decisions 等内容，保留目标、有效决策、未决事项、key 标记、引用和未映射小节，不读取或修改全局便签。
+明确要求 Agent“压缩当前线程”或“精简卷宗”才会触发 `kanban-compress`。它只整理核心 completed 与 decisions 两小节（合并重复进展、淘汰被取代结论、把仍有效的长期规则归入决策），经草稿与 `check-compression.mjs apply` 局部拼接写回，保留目标、key 标记、注释、引用和未映射小节；判定无需压缩时不改写文件，也不读取或修改全局便签。
 
 ## Agent 侧约定（摘要）
 

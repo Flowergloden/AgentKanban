@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { validateCompression } from '../scripts/check-compression.mjs';
+import { buildCompressedDocument, validateCompression } from '../scripts/check-compression.mjs';
 import { defaultSchema } from '../server/schema.mjs';
 
 const exec = promisify(execFile);
@@ -73,4 +73,83 @@ test('命令行脚本检查真实文件并以非零状态报告错误', async (t
     return true;
   });
   await assert.rejects(exec(process.execPath, [checker, root, after, after]), /必须是不同文件/);
+});
+
+const draft = [
+  '<completed>', '- 合并后的第一条（含验证 3/3）', '</completed>',
+  '<decisions>', '- **决定**：改用新方案', '  **原因**：旧方案不满足约束', '</decisions>',
+].join('\r\n');
+
+test('局部拼接只改 completed 与 decisions 正文并保留注释、标记和换行', () => {
+  const built = buildCompressedDocument(original, draft, defaultSchema());
+  assert.deepEqual(built.errors, []);
+  assert.ok(built.text.includes('<!-- 进展说明 -->\r\n\r\n- 合并后的第一条（含验证 3/3）'));
+  assert.ok(built.text.includes('<!-- kanban:field=decisions -->\r\n\r\n- **决定**：改用新方案'));
+  assert.ok(built.text.includes('## 自定义小节\r\n\r\n逐字保留\r\n'));
+  assert.deepEqual(validateCompression(original, built.text, defaultSchema()), []);
+});
+
+test('decisions 压空时字段说明不变，自定义 label 按核心 key 定位', () => {
+  const emptyDecisions = draft.replace(/<decisions>[\s\S]*?<\/decisions>/, '<decisions>\n</decisions>');
+  const built = buildCompressedDocument(original, emptyDecisions, defaultSchema());
+  assert.deepEqual(built.errors, []);
+  assert.deepEqual(validateCompression(original, built.text, defaultSchema()), []);
+
+  const custom = original
+    .replace('## 已完成的工作', '## 进展记录')
+    .replace('<!-- kanban:field=completed -->', '<!-- kanban:field=completed -->\r\n<!-- 自定义说明 -->');
+  const customBuilt = buildCompressedDocument(custom, draft.replace(/<decisions>[\s\S]*?<\/decisions>/, '<decisions>\n</decisions>'), defaultSchema());
+  assert.deepEqual(customBuilt.errors, []);
+  assert.ok(customBuilt.text.includes('## 进展记录'));
+  assert.ok(customBuilt.text.includes('<!-- 自定义说明 -->'));
+});
+
+test('非法草稿被拒绝且不改动原文', () => {
+  const cases = [
+    draft.replace(/<decisions>[\s\S]*<\/decisions>/, ''),
+    draft.replace('</completed>', '</decisions>'),
+    draft.replace('</decisions>', '</decisions>\n补充说明'),
+    `<completed>\n${draft}\n</completed>`,
+    draft.replace('- 合并后的第一条（含验证 3/3）', '- 新条目\n\n## 额外小节\n内容'),
+    draft.replace('- **决定**：改用新方案', '<!-- kanban:field=goal -->\n- **决定**：改用新方案'),
+  ];
+  for (const bad of cases) {
+    const built = buildCompressedDocument(original, bad, defaultSchema());
+    assert.ok(built.errors.length > 0, bad.slice(0, 60));
+    assert.equal(built.text, original);
+  }
+
+  const noDecisions = original.replace(/## 决策[\s\S]*?(?=## Changes)/, '');
+  const missingBuilt = buildCompressedDocument(noDecisions, draft, defaultSchema());
+  assert.ok(missingBuilt.errors.some((e) => /decisions/.test(e)));
+  assert.equal(missingBuilt.text, noDecisions);
+
+  const missingAllowed = buildCompressedDocument(noDecisions, draft.replace(/<decisions>[\s\S]*?<\/decisions>/, '<decisions>\n</decisions>'), defaultSchema());
+  assert.deepEqual(missingAllowed.errors, []);
+});
+
+test('命令行 apply 仅在校验通过且目标未变时写回', async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'kanban-compress-apply-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, 'kanban'));
+  const before = path.join(root, 'before.md');
+  const draftFile = path.join(root, 'draft.md');
+  const target = path.join(root, 'thread.md');
+  await writeFile(before, original, 'utf8');
+  await writeFile(draftFile, draft, 'utf8');
+  await writeFile(target, original, 'utf8');
+
+  const ok = await exec(process.execPath, [checker, 'apply', root, before, draftFile, target]);
+  assert.match(ok.stdout, /KANBAN_COMPRESS_OK/);
+  assert.match(ok.stdout, /字符数：\d+ -> \d+/);
+  assert.equal(await readFile(target, 'utf8'), buildCompressedDocument(original, draft, defaultSchema()).text);
+
+  await writeFile(target, original.replace('第二条', '被并发改动'), 'utf8');
+  await assert.rejects(exec(process.execPath, [checker, 'apply', root, before, draftFile, target]), /目标卷宗与保存的原稿不一致/);
+  assert.equal(await readFile(target, 'utf8'), original.replace('第二条', '被并发改动'));
+
+  await writeFile(target, original, 'utf8');
+  await writeFile(draftFile, draft.replace('</completed>', '</decisions>'), 'utf8');
+  await assert.rejects(exec(process.execPath, [checker, 'apply', root, before, draftFile, target]), /KANBAN_COMPRESS_ERROR/);
+  assert.equal(await readFile(target, 'utf8'), original);
 });
